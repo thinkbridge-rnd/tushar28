@@ -1,6 +1,6 @@
 # Order Management API – Legacy Code Refactoring
 
-[![.NET Tests](https://github.com/iamtushar28/thinkbridge-thinkschool/actions/workflows/dotnet.yml/badge.svg)](https://github.com/iamtushar28/thinkbridge-thinkschool/actions/workflows/dotnet.yml)
+[![.NET Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/dotnet.yml/badge.svg)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/dotnet.yml)
 
 ## Overview
 
