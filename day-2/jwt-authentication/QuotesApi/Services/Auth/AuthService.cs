@@ -1,12 +1,11 @@
 
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using QuotesApi.Data;
 using QuotesApi.DTOs.Auth;
+using QuotesApi.Models;
 
 namespace QuotesApi.Services.Auth;
 
@@ -14,13 +13,19 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
+    private readonly IRefreshTokenService _refreshTokenService;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         AppDbContext context,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IRefreshTokenService refreshTokenService,
+        ILogger<AuthService> logger)
     {
         _context = context;
         _configuration = configuration;
+        _refreshTokenService = refreshTokenService;
+        _logger = logger;
     }
 
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
@@ -36,8 +41,130 @@ public class AuthService : IAuthService
             return null;
         }
 
+        var now = DateTime.UtcNow;
+
+        var accessToken = GenerateAccessToken(user, now);
+
+        var rawRefreshToken = _refreshTokenService.GenerateToken();
+
+        var refreshToken = new RefreshToken
+        {
+            Token = _refreshTokenService.HashToken(rawRefreshToken),
+            UserId = user.Id,
+            FamilyId = Guid.NewGuid(),
+            ExpiresAt = now.AddDays(7)
+        };
+
+        _context.RefreshTokens.Add(refreshToken);
+
+        await _context.SaveChangesAsync();
+
+        return new LoginResponse(accessToken, rawRefreshToken, 900);
+    }
+
+    public async Task<LoginResponse?> RefreshAsync(
+        RefreshRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            return null;
+        }
+
+        var now = DateTime.UtcNow;
+
+        var tokenHash = _refreshTokenService
+            .HashToken(request.RefreshToken);
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync();
+
+        var existingToken = await _context.RefreshTokens
+            .FirstOrDefaultAsync(x => x.Token == tokenHash);
+
+        // Token does not exist.
+        if (existingToken is null)
+        {
+            return null;
+        }
+
+        // Detect reuse of an already replaced token.
+        if (existingToken.ReplacedByToken is not null)
+        {
+            var familyTokens = await _context.RefreshTokens
+                .Where(x => x.FamilyId == existingToken.FamilyId)
+                .ToListAsync();
+
+            foreach (var token in familyTokens)
+            {
+                token.RevokedAt ??= now;
+            }
+
+            _logger.LogWarning(
+                "SECURITY EVENT: Refresh token reuse detected. " +
+                "UserId: {UserId}, FamilyId: {FamilyId}",
+                existingToken.UserId,
+                existingToken.FamilyId);
+
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            return null;
+        }
+
+        // Reject expired or revoked tokens.
+        if (existingToken.ExpiresAt <= now ||
+            existingToken.RevokedAt is not null)
+        {
+            return null;
+        }
+
+        var user = await _context.Users
+            .FirstOrDefaultAsync(x => x.Id == existingToken.UserId);
+
+        if (user is null)
+        {
+            return null;
+        }
+
+        // Generate replacement refresh token.
+        var newRawRefreshToken = _refreshTokenService.GenerateToken();
+
+        var newTokenHash = _refreshTokenService
+            .HashToken(newRawRefreshToken);
+
+        // Revoke old token and link it to its replacement.
+        existingToken.RevokedAt = now;
+        existingToken.ReplacedByToken = newTokenHash;
+
+        var replacement = new RefreshToken
+        {
+            Token = newTokenHash,
+            UserId = existingToken.UserId,
+            FamilyId = existingToken.FamilyId,
+            ExpiresAt = now.AddDays(7)
+        };
+
+        _context.RefreshTokens.Add(replacement);
+
+        // Generate new access token.
+        var accessToken = GenerateAccessToken(user, now);
+
+        await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
+
+        return new LoginResponse(
+            accessToken,
+            newRawRefreshToken,
+            900);
+    }
+
+    private string GenerateAccessToken(User user, DateTime now)
+    {
         var secretKey = _configuration["Jwt:SecretKey"]
-            ?? throw new InvalidOperationException("JWT secret key is missing.");
+            ?? throw new InvalidOperationException(
+                "JWT secret key is missing.");
 
         var keyBytes = Convert.FromBase64String(secretKey);
 
@@ -46,14 +173,6 @@ public class AuthService : IAuthService
             throw new InvalidOperationException(
                 "JWT signing key must contain at least 256 bits.");
         }
-
-        var issuer = _configuration["Jwt:Issuer"];
-        var audience = _configuration["Jwt:Audience"];
-
-        var expiryMinutes = _configuration.GetValue<int>(
-            "Jwt:ExpiryMinutes", 15);
-
-        var expiresAt = DateTime.UtcNow.AddMinutes(expiryMinutes);
 
         var claims = new[]
         {
@@ -69,21 +188,13 @@ public class AuthService : IAuthService
             SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(
-            issuer: issuer,
-            audience: audience,
+            issuer: _configuration["Jwt:Issuer"],
+            audience: _configuration["Jwt:Audience"],
             claims: claims,
-            expires: expiresAt,
+            notBefore: now,
+            expires: now.AddMinutes(15),
             signingCredentials: credentials);
 
-        var accessToken = new JwtSecurityTokenHandler()
-            .WriteToken(token);
-
-        var refreshToken = Convert.ToBase64String(
-            RandomNumberGenerator.GetBytes(64));
-
-        return new LoginResponse(
-            accessToken,
-            refreshToken,
-            (int)TimeSpan.FromMinutes(expiryMinutes).TotalSeconds);
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

@@ -55,6 +55,7 @@ builder.Services.AddAuthorization();
 
 // Auth service
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
 builder.Services.AddEndpointsApiExplorer();
 

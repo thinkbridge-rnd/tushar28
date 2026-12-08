@@ -17,6 +17,8 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -34,6 +36,31 @@ public class AppDbContext : DbContext
 
             entity.Property(x => x.PasswordHash)
                 .IsRequired();
+        });
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Token)
+                .IsRequired()
+                .HasMaxLength(64);
+
+            entity.HasIndex(x => x.Token)
+                .IsUnique();
+
+            entity.Property(x => x.FamilyId)
+                .IsRequired();
+
+            entity.HasIndex(x => x.FamilyId);
+
+            entity.Property(x => x.ExpiresAt)
+                .IsRequired();
+
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Collection>(entity =>
