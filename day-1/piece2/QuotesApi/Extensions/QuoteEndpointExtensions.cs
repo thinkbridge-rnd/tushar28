@@ -42,12 +42,20 @@ public static class QuoteEndpointExtensions
                 return Results.ValidationProblem(errors);
             }
 
-            var quote = new Quote
+            var (quote, error) = Quote.Create(
+                request.Author,
+                request.Text
+            );
+
+            if (quote is null)
             {
-                Author = request.Author.Trim(),
-                Text = request.Text.Trim(),
-                CreatedAt = DateTime.UtcNow
-            };
+                return Results.ValidationProblem(
+                    new Dictionary<string, string[]>
+                    {
+                        [error!.Field] = [error.Message]
+                    }
+                );
+            }
 
             var createdQuote = await repository.CreateAsync(
                 quote,

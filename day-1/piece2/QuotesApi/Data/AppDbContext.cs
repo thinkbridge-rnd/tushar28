@@ -19,6 +19,28 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<Quote>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Author)
+                .IsRequired()
+                .HasMaxLength(Quote.AuthorMaxLength);
+
+            // Text has no setter; EF Core reads and writes _text directly.
+            entity.Property(x => x.Text)
+                .HasField("_text")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .IsRequired()
+                .HasMaxLength(Quote.TextMaxLength);
+
+            entity.Property(x => x.CreatedAt)
+                .IsRequired();
+
+            entity.Property(x => x.IsDeleted)
+                .IsRequired();
+        });
+
         modelBuilder.Entity<Collection>(entity =>
         {
             entity.HasKey(x => x.Id);
