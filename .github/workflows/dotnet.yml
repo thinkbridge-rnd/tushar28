@@ -1,0 +1,36 @@
+
+name: .NET Tests
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "day-1/**"
+      - ".github/workflows/dotnet.yml"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "day-1/**"
+      - ".github/workflows/dotnet.yml"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore day-1/OrderManagement/OrderManagement.Tests/OrderManagement.Tests.csproj
+
+      - name: Build
+        run: dotnet build day-1/OrderManagement/OrderManagement.Tests/OrderManagement.Tests.csproj --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test day-1/OrderManagement/OrderManagement.Tests/OrderManagement.Tests.csproj --configuration Release --no-build --logger "console;verbosity=normal"
