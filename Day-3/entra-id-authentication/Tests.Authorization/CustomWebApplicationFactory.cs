@@ -13,38 +13,68 @@ namespace Tests.Authorization;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
+    private readonly bool _authenticate;
+    private readonly string _quoteOwnerId;
+
+    public CustomWebApplicationFactory(
+        bool authenticate = true,
+        string quoteOwnerId = "another-user-id")
+    {
+        _authenticate = authenticate;
+        _quoteOwnerId = quoteOwnerId;
+    }
+
+    // Test-only 256-bit signing key so tests never depend on user-secrets
+    // (which are absent in CI). Not used outside the test host.
+    public const string TestJwtSecretKey =
+        "dGVzdC1vbmx5LXNpZ25pbmcta2V5LWZvci1jaS0zMi1ieXRlcyE=";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseSetting("Jwt:SecretKey", TestJwtSecretKey);
+        builder.UseSetting("SeedUser:Email", "seed-user@test.local");
+        builder.UseSetting("SeedUser:Password", "Test-Only-Password-123!");
+
         builder.ConfigureTestServices(services =>
         {
             // Replace the real repository with our test repository.
             services.RemoveAll<IQuoteRepository>();
-            services.AddSingleton<IQuoteRepository, FakeQuoteRepository>();
 
-            // Use our fake authentication handler instead of Entra ID.
-            services.AddAuthentication(options =>
+            services.AddSingleton<IQuoteRepository>(
+                new FakeQuoteRepository(_quoteOwnerId));
+
+            // Use fake authentication only for authenticated tests.
+            if (_authenticate)
             {
-                options.DefaultScheme = "Test";
-                options.DefaultAuthenticateScheme = "Test";
-                options.DefaultChallengeScheme = "Test";
-                options.DefaultForbidScheme = "Test";
-            })
-            .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
-                "Test",
-                options => { });
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultScheme = "Test";
+                    options.DefaultAuthenticateScheme = "Test";
+                    options.DefaultChallengeScheme = "Test";
+                    options.DefaultForbidScheme = "Test";
+                })
+                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
+                    "Test",
+                    options => { });
+            }
         });
     }
 }
 
 public class FakeQuoteRepository : IQuoteRepository
 {
-    private readonly Quote _quote = new()
+    private readonly Quote _quote;
+
+    public FakeQuoteRepository(string ownerId = "another-user-id")
     {
-        Id = 100,
-        Author = "Another User",
-        Text = "Testing authorization",
-        OwnerId = "another-user-id"
-    };
+        _quote = new Quote
+        {
+            Id = 100,
+            Author = "Test User",
+            Text = "Testing authorization",
+            OwnerId = ownerId
+        };
+    }
 
     public Task<List<Quote>> GetAllAsync(
         int page,

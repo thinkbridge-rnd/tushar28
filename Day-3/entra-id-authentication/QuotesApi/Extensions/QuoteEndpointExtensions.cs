@@ -197,8 +197,6 @@ CancellationToken cancellationToken) =>
         .Produces(StatusCodes.Status404NotFound)
         .ProducesValidationProblem();
 
-
-
         // DELETE: Delete only your own quote
         app.MapDelete("/api/quotes/{id:int}", async (
             int id,
