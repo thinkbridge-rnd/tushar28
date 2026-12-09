@@ -2,49 +2,86 @@
 
 [![Integration Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-integration-tests.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-integration-tests.yml)
 
-**Stack:** xUnit · FluentAssertions · `WebApplicationFactory<Program>` · in-memory SQLite
+**Stack:** xUnit · FluentAssertions · `WebApplicationFactory<Program>` · in-memory SQLite · fake `IClock`
 
-The real QuotesApi starts in memory for every test. Only two things are replaced:
-
-| Replaced | With | Where |
+| Test class | Covers | Tests |
 |---|---|---|
-| `AppDbContext` (file `quotes.db`) | In-memory SQLite connection, one per test | `Infrastructure/QuotesApiFactory.cs` |
-| `IClock` (`SystemClock`) | `FakeClock` fixed at 2026-12-09 10:00 UTC | `Infrastructure/FakeClock.cs` |
+| `Database/MigrationTests` | EF migrations applied on a fresh DB | 1 |
+| `Quotes/QuoteEndpointTests` | `POST` / `GET` / `GET {id}` / `DELETE /api/quotes` | 8 |
+| `Authentication/AuthEndpointTests` | `/api/auth/login`, `/refresh`, `/debug/tokens` | 2 |
+| `Collections/CollectionEndpointTests` | all four `/api/collections` endpoints | 1 |
 
-Everything else is the production code: routing, JwtBearer authentication, authorization policies, validation, `ExceptionMiddleware` and `Database.MigrateAsync()` in `Program.cs`. The tests sign their JWTs with a test-only key (`Infrastructure/TestTokens.cs`), and the app checks them with its own JwtBearer settings. There is no fake auth handler.
+## 1. WebApplicationFactory Subclass
 
-## Isolation
+`Infrastructure/QuotesApiFactory.cs` swaps only the database and the clock; everything else runs the production code. A new factory, `HttpClient` and in-memory database is created for every test (in `IntegrationTestBase`'s constructor) and disposed after it, so no state is shared between tests.
 
-- xUnit creates a new test class instance for each test. `IntegrationTestBase` creates a new factory and `HttpClient` in its constructor and disposes them in `Dispose()`.
-- Each factory opens its own `DataSource=:memory:` connection. The database exists only while that connection is open, so each test starts with a fresh database with migrations applied, and the database is gone when the test ends.
-- The environment is `Testing`, so the Development seed user is never inserted.
+```csharp
+public sealed class QuotesApiFactory : WebApplicationFactory<Program>
+{
+    // Test-only 256-bit signing key, so tests never depend on
+    // user-secrets (absent in CI). Not used outside the test host.
+    public const string TestJwtSecretKey =
+        "dGVzdC1vbmx5LXNpZ25pbmcta2V5LWZvci1jaS0zMi1ieXRlcyE=";
 
-## 1. Tests (12)
+    // An in-memory SQLite database lives only as long as its connection
+    // stays open, so the factory owns the connection for the test's lifetime.
+    private readonly SqliteConnection _connection =
+        new("DataSource=:memory:");
 
-| Test class | Test | Endpoint | Path |
-|---|---|---|---|
-| `Database/MigrationTests` | `Startup_OnFreshDatabase_AppliesEveryMigrationAndStartsEmpty` | — (startup) | EF migrations |
-| `Quotes/QuoteEndpointTests` | `CreateQuote_WithWriteScopeToken_Returns201AndUsesFakeClock` | `POST /api/quotes`, `GET /api/quotes/{id}` | success |
-| | `CreateQuote_WithoutToken_Returns401` | `POST /api/quotes` | no token |
-| | `CreateQuote_WithTokenMissingWriteScope_Returns403` | `POST /api/quotes` | wrong scope |
-| | `CreateQuote_WithInvalidBody_Returns400ValidationProblemDetails` | `POST /api/quotes` | ProblemDetails |
-| | `GetQuotes_WithToken_ReturnsRequestedPageNewestFirst` | `GET /api/quotes` | success |
-| | `GetQuoteById_WhenQuoteDoesNotExist_Returns404` | `GET /api/quotes/{id}` | not found |
-| | `DeleteQuote_ByOwner_Returns204AndRemovesQuote` | `DELETE /api/quotes/{id}` | success |
-| | `DeleteQuote_ByAnotherUser_Returns403AndKeepsQuote` | `DELETE /api/quotes/{id}` | not owner |
-| `Authentication/AuthEndpointTests` | `Login_WithWrongPassword_Returns401` | `POST /api/auth/login` | failure |
-| | `Refresh_WhenRotatedTokenIsReplayed_Returns401AndRevokesWholeFamily` | `POST /api/auth/login`, `POST /api/auth/refresh`, `GET /api/auth/debug/tokens` | success, then reuse detection |
-| `Collections/CollectionEndpointTests` | `Collection_CreateAddListRemove_EnforcesNoDuplicateItems` | all four `/api/collections` endpoints | success + ProblemDetails |
+    public FakeClock Clock { get; } =
+        new(new DateTime(2026, 12, 9, 10, 0, 0, DateTimeKind.Utc));
 
-## 2. Sample Tests
+    public QuotesApiFactory()
+    {
+        _connection.Open();
+    }
 
-### Sample 1 — Auth required, with and without a token
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        // Not "Development": skips the dev seed user and user-secrets.
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("Jwt:SecretKey", TestJwtSecretKey);
+
+        // Keep test output readable: only warnings and errors from the app.
+        builder.UseSetting("Logging:LogLevel:Default", "Warning");
+
+        builder.ConfigureTestServices(services =>
+        {
+            // Remove the file-based SQLite registration (EF Core 9+ keeps
+            // the UseSqlite callback in IDbContextOptionsConfiguration).
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
+
+            services.AddDbContext<AppDbContext>(options =>
+                options.UseSqlite(_connection));
+
+            services.RemoveAll<IClock>();
+            services.AddSingleton<IClock>(Clock);
+        });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+
+        if (disposing)
+        {
+            _connection.Dispose();
+        }
+    }
+}
+```
+
+## 2. Integration Tests
+
+### Happy path — authenticated create returns 201 and uses the fake clock
 
 ```csharp
 [Fact]
-public async Task CreateQuote_WithoutToken_Returns401()
+public async Task CreateQuote_WithWriteScopeToken_Returns201AndUsesFakeClock()
 {
     // Arrange
+    AuthenticateAs(OwnerId);
     var request = new CreateQuoteRequest
     {
         Author = "Marcus Aurelius",
@@ -55,11 +92,19 @@ public async Task CreateQuote_WithoutToken_Returns401()
     var response = await Client.PostAsJsonAsync("/api/quotes", request);
 
     // Assert
-    response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    response.StatusCode.Should().Be(HttpStatusCode.Created);
+    var created = await response.Content.ReadFromJsonAsync<QuoteResponse>();
+    created!.Author.Should().Be("Marcus Aurelius");
+    created.CreatedAt.Should().Be(Factory.Clock.UtcNow);
+
+    // The Location header points at the public GET-by-id endpoint.
+    Client.DefaultRequestHeaders.Authorization = null;
+    var fetched = await Client.GetFromJsonAsync<QuoteResponse>(response.Headers.Location);
+    fetched.Should().BeEquivalentTo(created);
 }
 ```
 
-### Sample 2 — Validation returns ProblemDetails
+### Error path — invalid body returns 400 ValidationProblemDetails
 
 ```csharp
 [Fact]
@@ -83,24 +128,13 @@ public async Task CreateQuote_WithInvalidBody_Returns400ValidationProblemDetails
     problem.Errors.Should().ContainKey("Author")
         .WhoseValue.Should().Equal("Author is required.");
     problem.Errors.Should().ContainKey("Text");
+
+    await WithDbContextAsync(async db =>
+        (await db.Quotes.CountAsync()).Should().Be(0));
 }
 ```
 
-### Sample 3 — Swapping the database and the clock
-
-```csharp
-builder.ConfigureTestServices(services =>
-{
-    services.RemoveAll<DbContextOptions<AppDbContext>>();
-    services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-
-    services.AddDbContext<AppDbContext>(options =>
-        options.UseSqlite(_connection));   // DataSource=:memory:, one per test
-
-    services.RemoveAll<IClock>();
-    services.AddSingleton<IClock>(Clock);  // FakeClock
-});
-```
+`AuthenticateAs` attaches a real JWT signed with `TestJwtSecretKey` (`Infrastructure/TestTokens.cs`); the app validates it with its production JwtBearer setup — there is no fake auth handler.
 
 ## 3. Test Run Output — All Green
 
@@ -110,7 +144,7 @@ Command:
 dotnet test Quotes.Tests.Integration/Quotes.Tests.Integration.csproj --configuration Release --logger "console;verbosity=normal"
 ```
 
-Output (FluentAssertions license notice and app warning logs left out):
+Output (FluentAssertions license notice and app warning logs omitted):
 
 ```text
 [xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)
@@ -136,8 +170,6 @@ Total tests: 12
  Total time: 6.2906 Seconds
 ```
 
-## 4. Total Time
-
 | Metric | Value |
 |---|---|
 | Total tests | 12 |
@@ -147,4 +179,4 @@ Total tests: 12
 
 ## GitHub Actions
 
-Workflow: `.github/workflows/day-3-integration-tests.yml` restores, builds and runs these integration tests on every change under `day-3/entra-id-authentication/`. It runs separately from the unit tests and the authorization tests.
+Workflow: `.github/workflows/day-3-integration-tests.yml` — restores, builds and runs these integration tests on every change under `day-3/entra-id-authentication/`.
