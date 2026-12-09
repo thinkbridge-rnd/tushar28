@@ -46,10 +46,6 @@ var entraAudience = entraSettings["Audience"]
 var entraIssuer =
     $"https://login.microsoftonline.com/{tenantId}/v2.0";
 
-Console.WriteLine($"Entra Client ID: {entraClientId}");
-Console.WriteLine($"Entra Audience: {entraAudience}");
-Console.WriteLine($"Entra Issuer: {entraIssuer}");
-
 builder.Services
     .AddAuthentication(options =>
     {
