@@ -22,6 +22,7 @@ public class QuoteRepository : IQuoteRepository
     {
         return await _context.Quotes
             .AsNoTracking()
+            .Where(q => !q.IsDeleted)
             .OrderByDescending(q => q.CreatedAt)
             .ThenByDescending(q => q.Id)
             .Skip((page - 1) * size)
@@ -34,7 +35,10 @@ public class QuoteRepository : IQuoteRepository
         CancellationToken cancellationToken)
     {
         return await _context.Quotes
-            .FirstOrDefaultAsync(q => q.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(
+                q => q.Id == id && !q.IsDeleted,
+                cancellationToken
+            );
     }
 
     public async Task<Quote> CreateAsync(
@@ -54,14 +58,15 @@ public class QuoteRepository : IQuoteRepository
     {
         var quote = await _context.Quotes
             .FirstOrDefaultAsync(
-                q => q.Id == id,
+                q => q.Id == id && !q.IsDeleted,
                 cancellationToken
             );
 
         if (quote == null)
             return false;
 
-        _context.Quotes.Remove(quote);
+        // Soft delete: the row stays, the entity marks itself deleted.
+        quote.Delete();
 
         await _context.SaveChangesAsync(cancellationToken);
 
