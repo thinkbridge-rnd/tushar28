@@ -6,6 +6,7 @@ using System.Text;
 using QuotesApi.Data;
 using QuotesApi.Extensions;
 using QuotesApi.Middleware;
+using QuotesApi.Services;
 using QuotesApi.Services.Auth;
 using Microsoft.OpenApi;
 using System.IdentityModel.Tokens.Jwt;
@@ -153,6 +154,9 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddScoped<IAuthorizationHandler, CanDeleteQuoteHandler>();
+
+// Clock
+builder.Services.AddSingleton<IClock, SystemClock>();
 
 // Auth service
 builder.Services.AddScoped<IAuthService, AuthService>();
