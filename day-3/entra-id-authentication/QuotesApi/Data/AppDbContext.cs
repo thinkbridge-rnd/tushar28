@@ -11,6 +11,13 @@ public class AppDbContext : DbContext
     {
     }
 
+    // Lets provider-specific subclasses (SqlServerAppDbContext) pass
+    // their own options type while sharing this model.
+    protected AppDbContext(DbContextOptions options)
+        : base(options)
+    {
+    }
+
     public DbSet<Collection> Collections => Set<Collection>();
 
     public DbSet<Quote> Quotes => Set<Quote>();
