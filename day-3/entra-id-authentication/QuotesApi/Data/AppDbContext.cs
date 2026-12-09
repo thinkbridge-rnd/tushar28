@@ -92,8 +92,14 @@ public class AppDbContext : DbContext
                 item.WithOwner()
                     .HasForeignKey("CollectionId");
 
+                // QuoteId references an existing quote; it is never generated
+                // by the database. Without ValueGeneratedNever, EF treats the
+                // int key column as an identity: SQLite silently ignores that
+                // on a composite key, SQL Server makes it IDENTITY(1,1) and
+                // then rejects every insert with an explicit QuoteId.
                 item.Property(x => x.QuoteId)
-                    .IsRequired();
+                    .IsRequired()
+                    .ValueGeneratedNever();
 
                 item.Property(x => x.AddedAt)
                     .IsRequired();
