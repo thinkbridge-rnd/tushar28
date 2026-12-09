@@ -2,10 +2,6 @@
 
 [![Unit Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-unit-tests.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-unit-tests.yml)
 
-## Exercise
-
-> Paste 3 sample tests showing the pattern + the test run output showing all green + the total time.
-
 **Stack:** xUnit · FluentAssertions · NSubstitute (fake `IClock`)
 
 | Test class | Production class | Tests |
@@ -13,8 +9,6 @@
 | `Validators/CreateQuoteRequestValidatorTests` | `CreateQuoteRequestValidator` | 8 methods / 16 cases |
 | `Domain/QuoteTests` | `Quote.Create` | 11 methods / 20 cases |
 | `Authentication/RefreshTokenRotationServiceTests` | `RefreshTokenRotationService` | 11 methods / 12 cases |
-
-**Pattern:** `Method_StateUnderTest_ExpectedBehavior` naming · explicit Arrange / Act / Assert in every test · no shared setup · `[Theory]` + `[InlineData]` for parameterized cases.
 
 ## 1. Sample Tests
 
