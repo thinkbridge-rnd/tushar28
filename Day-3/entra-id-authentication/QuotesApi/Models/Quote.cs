@@ -1,4 +1,3 @@
-
 namespace QuotesApi.Models;
 
 public class Quote
@@ -10,4 +9,6 @@ public class Quote
     public string Text { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public string OwnerId { get; set; } = string.Empty;
 }

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="QuotesApi/QuotesApi.csproj" />
+  <Project Path="Tests.Authorization/Tests.Authorization.csproj" />
+</Solution>

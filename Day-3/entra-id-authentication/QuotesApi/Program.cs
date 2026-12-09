@@ -9,6 +9,11 @@ using QuotesApi.Middleware;
 using QuotesApi.Services.Auth;
 using Microsoft.OpenApi;
 using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Authorization;
+using QuotesApi.Authorization.Handlers;
+using QuotesApi.Authorization.Requirements;
+using QuotesApi.Repositories;
+using QuotesApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -133,6 +138,22 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("can-edit-quotes", policy =>
+        policy.RequireAssertion(context =>
+            context.User.FindAll(
+                "http://schemas.microsoft.com/identity/claims/scope")
+                .SelectMany(c => c.Value.Split(' '))
+                .Contains("quotes.write")
+        ));
+
+    options.AddPolicy("can-delete-own-quote", policy =>
+        policy.AddRequirements(new CanDeleteQuoteRequirement()));
+});
+
+builder.Services.AddScoped<IAuthorizationHandler, CanDeleteQuoteHandler>();
+
 // Auth service
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
@@ -192,3 +213,5 @@ app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
 
 app.Run();
+
+public partial class Program { }

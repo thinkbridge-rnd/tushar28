@@ -1,5 +1,7 @@
 
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuotesApi.DTOs;
 using QuotesApi.Models;
@@ -15,9 +17,10 @@ public static class QuoteEndpointExtensions
         // POST: Create a quote (Authentication required)
         app.MapPost("/api/quotes", async (
             [FromBody] CreateQuoteRequest request,
-            IQuoteRepository repository,
-            ILogger<Program> logger,
-            CancellationToken cancellationToken) =>
+ClaimsPrincipal user,
+IQuoteRepository repository,
+ILogger<Program> logger,
+CancellationToken cancellationToken) =>
         {
             var validationResults = new List<ValidationResult>();
 
@@ -42,11 +45,20 @@ public static class QuoteEndpointExtensions
                 return Results.ValidationProblem(errors);
             }
 
+            var ownerId = user.FindFirstValue(
+    "http://schemas.microsoft.com/identity/claims/objectidentifier");
+
+            if (string.IsNullOrEmpty(ownerId))
+            {
+                return Results.Forbid();
+            }
+
             var quote = new Quote
             {
                 Author = request.Author.Trim(),
                 Text = request.Text.Trim(),
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                OwnerId = ownerId
             };
 
             var createdQuote = await repository.CreateAsync(
@@ -76,7 +88,7 @@ public static class QuoteEndpointExtensions
         .WithSummary("Create a new quote")
         .Produces<QuoteResponse>(StatusCodes.Status201Created)
         .ProducesValidationProblem()
-        .RequireAuthorization();
+        .RequireAuthorization("can-edit-quotes");
 
 
         // GET: Get all quotes with pagination (Public)
@@ -186,9 +198,12 @@ public static class QuoteEndpointExtensions
         .ProducesValidationProblem();
 
 
-        // DELETE: Delete quote by ID (Authentication required)
+
+        // DELETE: Delete only your own quote
         app.MapDelete("/api/quotes/{id:int}", async (
             int id,
+            ClaimsPrincipal user,
+            IAuthorizationService authorizationService,
             IQuoteRepository repository,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
@@ -203,6 +218,23 @@ public static class QuoteEndpointExtensions
                 );
             }
 
+            // Check whether the current user owns this quote.
+            var authorizationResult =
+                await authorizationService.AuthorizeAsync(
+                    user,
+                    id,
+                    "can-delete-own-quote");
+
+            if (!authorizationResult.Succeeded)
+            {
+                logger.LogWarning(
+                    "User is not authorized to delete quote {QuoteId}",
+                    id
+                );
+
+                return Results.Forbid();
+            }
+
             var isDeleted = await repository.DeleteAsync(
                 id,
                 cancellationToken
@@ -210,11 +242,6 @@ public static class QuoteEndpointExtensions
 
             if (!isDeleted)
             {
-                logger.LogWarning(
-                    "Cannot delete quote {QuoteId}. Quote not found.",
-                    id
-                );
-
                 return Results.NotFound();
             }
 
@@ -226,11 +253,12 @@ public static class QuoteEndpointExtensions
             return Results.NoContent();
         })
         .WithName("DeleteQuote")
-        .WithSummary("Delete a quote by ID")
+        .WithSummary("Delete your own quote")
         .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status404NotFound)
         .ProducesValidationProblem()
-        .RequireAuthorization();
+        .RequireAuthorization("can-edit-quotes");
 
         return app;
     }
