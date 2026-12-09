@@ -1,0 +1,61 @@
+name: SQL Server Integration Tests
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "day-3/entra-id-authentication/**"
+      - ".github/workflows/day-3-sqlserver-tests.yml"
+
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "day-3/entra-id-authentication/**"
+      - ".github/workflows/day-3-sqlserver-tests.yml"
+
+env:
+  TEST_PROJECT: day-3/entra-id-authentication/Quotes.Tests.Integration.SqlServer/Quotes.Tests.Integration.SqlServer.csproj
+  SQLSERVER_IMAGE: mcr.microsoft.com/mssql/server:2022-latest
+
+jobs:
+  sqlserver-tests:
+    # Must be Linux: the SQL Server image is a Linux container, and GitHub's
+    # Windows runners cannot run Linux containers. Docker is preinstalled.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # Optional: Testcontainers pulls the image itself. Pulling here first
+      # shows the download time as its own step in the run log.
+      - name: Pull SQL Server 2022 image
+        run: docker pull --quiet "$SQLSERVER_IMAGE"
+
+      - name: Restore dependencies
+        run: dotnet restore "$TEST_PROJECT"
+
+      - name: Build
+        run: dotnet build "$TEST_PROJECT" --configuration Release --no-restore
+
+      # The test fixture starts the SQL Server container, runs the tests
+      # against it and removes it at the end.
+      - name: Run SQL Server integration tests
+        run: >
+          dotnet test "$TEST_PROJECT" --configuration Release --no-build
+          --logger "console;verbosity=normal"
+          --logger "trx;LogFileName=sqlserver-tests.trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqlserver-test-results
+          path: TestResults
