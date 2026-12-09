@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\entra-id-authentication\QuotesApi\QuotesApi.csproj" />
+    <ProjectReference Include="..\QuotesApi\QuotesApi.csproj" />
   </ItemGroup>
 
 </Project>
