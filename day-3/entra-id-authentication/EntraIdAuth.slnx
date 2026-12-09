@@ -2,4 +2,5 @@
   <Project Path="QuotesApi/QuotesApi.csproj" />
   <Project Path="Tests.Authorization/Tests.Authorization.csproj" />
   <Project Path="Quotes.Tests.Unit/Quotes.Tests.Unit.csproj" />
+  <Project Path="Quotes.Tests.Integration/Quotes.Tests.Integration.csproj" />
 </Solution>
