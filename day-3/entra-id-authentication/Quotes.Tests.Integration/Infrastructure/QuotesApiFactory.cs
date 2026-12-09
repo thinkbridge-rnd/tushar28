@@ -44,6 +44,9 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:SecretKey", TestJwtSecretKey);
 
+        // Keep test output readable: only warnings and errors from the app.
+        builder.UseSetting("Logging:LogLevel:Default", "Warning");
+
         builder.ConfigureTestServices(services =>
         {
             // Remove the file-based SQLite registration (EF Core 9+ keeps
