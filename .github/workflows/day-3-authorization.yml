@@ -1,17 +1,17 @@
 
-name: Day 3 - Authorization Tests
+name: Authorization Tests
 
 on:
   push:
     branches: ["main"]
     paths:
-      - "Day-3/entra-id-authentication/**"
+      - "day-3/entra-id-authentication/**"
       - ".github/workflows/day-3-authorization.yml"
 
   pull_request:
     branches: ["main"]
     paths:
-      - "Day-3/entra-id-authentication/**"
+      - "day-3/entra-id-authentication/**"
       - ".github/workflows/day-3-authorization.yml"
 
 jobs:
@@ -28,10 +28,10 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Restore dependencies
-        run: dotnet restore Day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj
+        run: dotnet restore day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj
 
       - name: Build
-        run: dotnet build Day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj --configuration Release --no-restore
+        run: dotnet build day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj --configuration Release --no-restore
 
       - name: Run authorization tests
-        run: dotnet test Day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj --configuration Release --no-build --logger "console;verbosity=normal"
+        run: dotnet test day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj --configuration Release --no-build --logger "console;verbosity=normal"

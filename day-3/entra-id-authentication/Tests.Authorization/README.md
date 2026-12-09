@@ -1,6 +1,6 @@
 # Day 3 — Authorization Integration Tests
 
-![Day 3 Authorization CI](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-authorization.yml/badge.svg?branch=main)
+![Authorization Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-authorization.yml/badge.svg?branch=main)
 
 ## Overview
 
