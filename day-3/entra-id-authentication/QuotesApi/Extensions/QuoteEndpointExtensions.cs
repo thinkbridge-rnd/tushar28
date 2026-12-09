@@ -1,11 +1,12 @@
 
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuotesApi.DTOs;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
+using QuotesApi.Services;
+using QuotesApi.Validators;
 
 namespace QuotesApi.Extensions;
 
@@ -20,28 +21,13 @@ public static class QuoteEndpointExtensions
 ClaimsPrincipal user,
 IQuoteRepository repository,
 ILogger<Program> logger,
+IClock clock,
 CancellationToken cancellationToken) =>
         {
-            var validationResults = new List<ValidationResult>();
+            var errors = CreateQuoteRequestValidator.Validate(request);
 
-            var isValid = Validator.TryValidateObject(
-                request,
-                new ValidationContext(request),
-                validationResults,
-                validateAllProperties: true
-            );
-
-            if (!isValid)
+            if (errors.Count > 0)
             {
-                var errors = validationResults
-                    .GroupBy(e => e.MemberNames.FirstOrDefault() ?? "")
-                    .ToDictionary(
-                        group => group.Key,
-                        group => group.Select(
-                            e => e.ErrorMessage ?? "Invalid value"
-                        ).ToArray()
-                    );
-
                 return Results.ValidationProblem(errors);
             }
 
@@ -53,13 +39,21 @@ CancellationToken cancellationToken) =>
                 return Results.Forbid();
             }
 
-            var quote = new Quote
+            var (quote, error) = Quote.Create(
+                request.Author,
+                request.Text,
+                ownerId,
+                clock);
+
+            // Quote.Create returns exactly one non-null result.
+            if (quote is null)
             {
-                Author = request.Author.Trim(),
-                Text = request.Text.Trim(),
-                CreatedAt = DateTime.UtcNow,
-                OwnerId = ownerId
-            };
+                return Results.ValidationProblem(
+                    new Dictionary<string, string[]>
+                    {
+                        [error!.Field] = [error.Message]
+                    });
+            }
 
             var createdQuote = await repository.CreateAsync(
                 quote,
