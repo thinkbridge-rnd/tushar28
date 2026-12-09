@@ -1,0 +1,37 @@
+
+name: Integration Tests
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "day-3/entra-id-authentication/**"
+      - ".github/workflows/day-3-integration-tests.yml"
+
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "day-3/entra-id-authentication/**"
+      - ".github/workflows/day-3-integration-tests.yml"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore day-3/entra-id-authentication/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj
+
+      - name: Build
+        run: dotnet build day-3/entra-id-authentication/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj --configuration Release --no-restore
+
+      - name: Run integration tests
+        run: dotnet test day-3/entra-id-authentication/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj --configuration Release --no-build --logger "console;verbosity=normal"
