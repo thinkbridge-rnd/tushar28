@@ -1,7 +1,5 @@
 # ThinkSchool – Learning Log
 
-[![Authorization Tests](https://github.com/iamtushar28/thinkbridge-thinkschool/actions/workflows/day-3-authorization.yml/badge.svg)](https://github.com/iamtushar28/thinkbridge-thinkschool/actions/workflows/day-3-authorization.yml)
-
 ## Day 1 – Top 10 Interview Concepts
 
 Projects: [OrderManagement](day-1/OrderManagement/) (legacy refactor) · [QuotesApi](day-1/piece2/QuotesApi/) (minimal API) · [hello-cs](day-1/hello-cs/) · [hello-ts](day-1/hello-ts/)
