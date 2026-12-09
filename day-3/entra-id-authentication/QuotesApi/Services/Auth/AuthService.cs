@@ -14,17 +14,23 @@ public class AuthService : IAuthService
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly IRefreshTokenService _refreshTokenService;
+    private readonly RefreshTokenRotationService _rotationService;
+    private readonly IClock _clock;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         AppDbContext context,
         IConfiguration configuration,
         IRefreshTokenService refreshTokenService,
+        RefreshTokenRotationService rotationService,
+        IClock clock,
         ILogger<AuthService> logger)
     {
         _context = context;
         _configuration = configuration;
         _refreshTokenService = refreshTokenService;
+        _rotationService = rotationService;
+        _clock = clock;
         _logger = logger;
     }
 
@@ -41,7 +47,7 @@ public class AuthService : IAuthService
             return null;
         }
 
-        var now = DateTime.UtcNow;
+        var now = _clock.UtcNow;
 
         var accessToken = GenerateAccessToken(user, now);
 
@@ -52,7 +58,7 @@ public class AuthService : IAuthService
             Token = _refreshTokenService.HashToken(rawRefreshToken),
             UserId = user.Id,
             FamilyId = Guid.NewGuid(),
-            ExpiresAt = now.AddDays(7)
+            ExpiresAt = now.Add(RefreshTokenRotationService.TokenLifetime)
         };
 
         _context.RefreshTokens.Add(refreshToken);
@@ -70,7 +76,7 @@ public class AuthService : IAuthService
             return null;
         }
 
-        var now = DateTime.UtcNow;
+        var now = _clock.UtcNow;
 
         var tokenHash = _refreshTokenService
             .HashToken(request.RefreshToken);
@@ -87,17 +93,16 @@ public class AuthService : IAuthService
             return null;
         }
 
+        var state = _rotationService.Evaluate(existingToken);
+
         // Detect reuse of an already replaced token.
-        if (existingToken.ReplacedByToken is not null)
+        if (state == RefreshTokenState.Reused)
         {
             var familyTokens = await _context.RefreshTokens
                 .Where(x => x.FamilyId == existingToken.FamilyId)
                 .ToListAsync();
 
-            foreach (var token in familyTokens)
-            {
-                token.RevokedAt ??= now;
-            }
+            _rotationService.RevokeFamily(familyTokens);
 
             _logger.LogWarning(
                 "SECURITY EVENT: Refresh token reuse detected. " +
@@ -113,8 +118,7 @@ public class AuthService : IAuthService
         }
 
         // Reject expired or revoked tokens.
-        if (existingToken.ExpiresAt <= now ||
-            existingToken.RevokedAt is not null)
+        if (state != RefreshTokenState.Active)
         {
             return null;
         }
@@ -134,16 +138,9 @@ public class AuthService : IAuthService
             .HashToken(newRawRefreshToken);
 
         // Revoke old token and link it to its replacement.
-        existingToken.RevokedAt = now;
-        existingToken.ReplacedByToken = newTokenHash;
-
-        var replacement = new RefreshToken
-        {
-            Token = newTokenHash,
-            UserId = existingToken.UserId,
-            FamilyId = existingToken.FamilyId,
-            ExpiresAt = now.AddDays(7)
-        };
+        var replacement = _rotationService.Rotate(
+            existingToken,
+            newTokenHash);
 
         _context.RefreshTokens.Add(replacement);
 

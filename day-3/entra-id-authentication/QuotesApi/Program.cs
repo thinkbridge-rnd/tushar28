@@ -161,6 +161,7 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 // Auth service
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+builder.Services.AddSingleton<RefreshTokenRotationService>();
 
 builder.Services.AddEndpointsApiExplorer();
 
