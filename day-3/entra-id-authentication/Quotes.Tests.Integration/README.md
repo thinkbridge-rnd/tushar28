@@ -1,6 +1,6 @@
 # Day 3 — Integration Tests
 
-[![Integration Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-integration-tests.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-integration-tests.yml)
+[![CI](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml)
 
 **Stack:** xUnit · FluentAssertions · `WebApplicationFactory<Program>` · in-memory SQLite · fake `IClock`
 
@@ -179,4 +179,4 @@ Total tests: 12
 
 ## GitHub Actions
 
-Workflow: `.github/workflows/day-3-integration-tests.yml` — restores, builds and runs these integration tests on every change under `day-3/entra-id-authentication/`.
+Workflow: `.github/workflows/ci.yml` — the repo-wide CI restores, builds and runs these integration tests (with every other test project) on every push and on PRs to `main`.

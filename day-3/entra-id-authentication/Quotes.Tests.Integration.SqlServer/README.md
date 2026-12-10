@@ -1,6 +1,6 @@
 # Day 3 — Real SQL Server in CI with Testcontainers
 
-[![SQL Server Integration Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-sqlserver-tests.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-sqlserver-tests.yml)
+[![CI](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml)
 
 **Stack:** xUnit · FluentAssertions · Testcontainers.MsSql 4.17 · SQL Server 2022 (`mcr.microsoft.com/mssql/server:2022-latest`) · Respawn 7 · `WebApplicationFactory<Program>`
 
@@ -151,7 +151,7 @@ public abstract class SqlServerTestBase : IAsyncLifetime
 
 No docker-compose file is needed: Testcontainers starts and removes the container from the test code, and GitHub's `ubuntu-latest` runner already has Docker.
 
-`.github/workflows/day-3-sqlserver-tests.yml`:
+These tests now run in the repo-wide `.github/workflows/ci.yml` (`ubuntu-latest`, Docker available). The standalone workflow originally submitted for this exercise, `.github/workflows/day-3-sqlserver-tests.yml`, is kept below for reference:
 
 ```yaml
 name: SQL Server Integration Tests

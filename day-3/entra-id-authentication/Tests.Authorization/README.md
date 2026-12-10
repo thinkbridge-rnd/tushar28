@@ -1,6 +1,6 @@
 # Day 3 — Authorization Integration Tests
 
-![Authorization Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day-3-authorization.yml/badge.svg?branch=main)
+[![CI](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml)
 
 ## Overview
 
@@ -174,6 +174,6 @@ Build succeeded in 15.8s
 
 ## GitHub Actions
 
-Workflow: `.github/workflows/day-3-authorization.yml`
+Workflow: `.github/workflows/ci.yml`
 
-The independent Day 3 CI workflow restores, builds, and runs authorization integration tests separately from Day 1 CI.
+The repo-wide CI workflow restores, builds, and runs these authorization integration tests together with every other day-1, day-2 and day-3 test project.

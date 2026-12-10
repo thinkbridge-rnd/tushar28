@@ -1,6 +1,6 @@
 # Order Management API – Legacy Code Refactoring
 
-[![.NET Tests](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/dotnet.yml/badge.svg)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/dotnet.yml)
+[![CI](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml)
 
 ## Overview
 
@@ -163,9 +163,9 @@ GitHub Actions is configured to automatically:
 
 Workflow configuration:
 
-`.github/workflows/dotnet.yml`
+`.github/workflows/ci.yml` (repo-wide CI for day-1, day-2 and day-3)
 
-[View GitHub Actions](https://github.com/iamtushar28/thinkbridge-thinkschool/actions)
+[View GitHub Actions](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/ci.yml)
 
 ## Assignment Deliverables
 
@@ -176,7 +176,7 @@ Workflow configuration:
 | Refactoring documentation | `REFACTOR_NOTES.md` |
 | Refactored implementation | Controllers, Services, Repositories |
 | Unit and integration tests | `OrderManagement.Tests/` |
-| CI workflow | `.github/workflows/dotnet.yml` |
+| CI workflow | `.github/workflows/ci.yml` |
 
 ## Author
 
