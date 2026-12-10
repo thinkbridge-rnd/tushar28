@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -11,6 +12,29 @@ public class AuthEndpointTests : IntegrationTestBase
 {
     private const string Email = "reader@test.local";
     private const string Password = "Correct-Horse-Battery-1!";
+
+    [Fact]
+    public async Task Login_WithValidCredentials_IssuesTokenMatchingConfiguredIssuerAudienceAndLifetime()
+    {
+        // Arrange
+        await SeedUserAsync(Email, Password);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(
+            "/api/auth/login", new LoginRequest(Email, Password));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
+        body!.ExpiresIn.Should().Be(15 * 60);
+
+        // The token's real lifetime must match what the response tells the client.
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(body.AccessToken);
+        token.Issuer.Should().Be("QuotesApi");
+        token.Audiences.Should().ContainSingle().Which.Should().Be("QuotesApiClient");
+        (token.ValidTo - token.ValidFrom).TotalSeconds.Should().Be(body.ExpiresIn);
+    }
 
     [Fact]
     public async Task Login_WithWrongPassword_Returns401()

@@ -15,6 +15,7 @@ using QuotesApi.Authorization.Handlers;
 using QuotesApi.Authorization.Requirements;
 using QuotesApi.Repositories;
 using QuotesApi.Models;
+using QuotesApi.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,19 +27,11 @@ const string CustomJwtScheme = "CustomJwt";
 const string EntraJwtScheme = "EntraJwt";
 const string SmartJwtScheme = "SmartJwt";
 
-var jwtSettings = builder.Configuration.GetSection("Jwt");
+// Validated once here: a missing or weak key stops startup.
+var jwtOptions = JwtOptions.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(jwtOptions);
+
 var entraSettings = builder.Configuration.GetSection("EntraId");
-
-var secretKey = jwtSettings["SecretKey"]
-    ?? throw new InvalidOperationException("JWT SecretKey is missing.");
-
-var keyBytes = Convert.FromBase64String(secretKey);
-
-if (keyBytes.Length < 32)
-{
-    throw new InvalidOperationException(
-        "JWT signing key must contain at least 256 bits.");
-}
 
 var tenantId = entraSettings["TenantId"]
     ?? throw new InvalidOperationException("Entra TenantId is missing.");
@@ -105,15 +98,15 @@ builder.Services
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = jwtSettings["Issuer"],
+            ValidIssuer = jwtOptions.Issuer,
 
             ValidateAudience = true,
-            ValidAudience = jwtSettings["Audience"],
+            ValidAudience = jwtOptions.Audience,
 
             ValidateLifetime = true,
 
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+            IssuerSigningKey = new SymmetricSecurityKey(jwtOptions.SigningKey),
 
             ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
 

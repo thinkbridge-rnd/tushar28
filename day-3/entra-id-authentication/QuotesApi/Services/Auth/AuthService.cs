@@ -6,13 +6,14 @@ using Microsoft.IdentityModel.Tokens;
 using QuotesApi.Data;
 using QuotesApi.DTOs.Auth;
 using QuotesApi.Models;
+using QuotesApi.Options;
 
 namespace QuotesApi.Services.Auth;
 
 public class AuthService : IAuthService
 {
     private readonly AppDbContext _context;
-    private readonly IConfiguration _configuration;
+    private readonly JwtOptions _jwtOptions;
     private readonly IRefreshTokenService _refreshTokenService;
     private readonly RefreshTokenRotationService _rotationService;
     private readonly IClock _clock;
@@ -20,14 +21,14 @@ public class AuthService : IAuthService
 
     public AuthService(
         AppDbContext context,
-        IConfiguration configuration,
+        JwtOptions jwtOptions,
         IRefreshTokenService refreshTokenService,
         RefreshTokenRotationService rotationService,
         IClock clock,
         ILogger<AuthService> logger)
     {
         _context = context;
-        _configuration = configuration;
+        _jwtOptions = jwtOptions;
         _refreshTokenService = refreshTokenService;
         _rotationService = rotationService;
         _clock = clock;
@@ -65,7 +66,7 @@ public class AuthService : IAuthService
 
         await _context.SaveChangesAsync();
 
-        return new LoginResponse(accessToken, rawRefreshToken, 900);
+        return new LoginResponse(accessToken, rawRefreshToken, _jwtOptions.ExpirySeconds);
     }
 
     public async Task<LoginResponse?> RefreshAsync(
@@ -154,23 +155,11 @@ public class AuthService : IAuthService
         return new LoginResponse(
             accessToken,
             newRawRefreshToken,
-            900);
+            _jwtOptions.ExpirySeconds);
     }
 
     private string GenerateAccessToken(User user, DateTime now)
     {
-        var secretKey = _configuration["Jwt:SecretKey"]
-            ?? throw new InvalidOperationException(
-                "JWT secret key is missing.");
-
-        var keyBytes = Convert.FromBase64String(secretKey);
-
-        if (keyBytes.Length < 32)
-        {
-            throw new InvalidOperationException(
-                "JWT signing key must contain at least 256 bits.");
-        }
-
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
@@ -178,18 +167,18 @@ public class AuthService : IAuthService
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
-        var signingKey = new SymmetricSecurityKey(keyBytes);
+        var signingKey = new SymmetricSecurityKey(_jwtOptions.SigningKey);
 
         var credentials = new SigningCredentials(
             signingKey,
             SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
+            issuer: _jwtOptions.Issuer,
+            audience: _jwtOptions.Audience,
             claims: claims,
             notBefore: now,
-            expires: now.AddMinutes(15),
+            expires: now.AddMinutes(_jwtOptions.ExpiryMinutes),
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
