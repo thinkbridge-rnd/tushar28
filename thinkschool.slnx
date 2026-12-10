@@ -34,4 +34,12 @@
     <Project Path="day-3/entra-id-authentication/Quotes.Tests.Integration.SqlServer/Quotes.Tests.Integration.SqlServer.csproj" />
     <Project Path="day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj" />
   </Folder>
+  <Folder Name="/day-4/" />
+  <Folder Name="/day-4/serilog-correlation/">
+    <Project Path="day-4/serilog-correlation/QuotesApi/QuotesApi.csproj" />
+    <Project Path="day-4/serilog-correlation/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj" />
+    <Project Path="day-4/serilog-correlation/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj" />
+    <Project Path="day-4/serilog-correlation/Quotes.Tests.Integration.SqlServer/Quotes.Tests.Integration.SqlServer.csproj" />
+    <Project Path="day-4/serilog-correlation/Tests.Authorization/Tests.Authorization.csproj" />
+  </Folder>
 </Solution>
