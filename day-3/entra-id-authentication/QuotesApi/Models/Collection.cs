@@ -58,12 +58,6 @@ public class Collection
         _items.Remove(item);
     }
 
-    public void Rename(string name)
-    {
-        ValidateName(name);
-        Name = name.Trim();
-    }
-
     private static void ValidateName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
