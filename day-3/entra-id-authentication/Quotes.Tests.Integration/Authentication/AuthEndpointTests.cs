@@ -1,8 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json.Serialization;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Quotes.Tests.Integration.Infrastructure;
 using QuotesApi.DTOs.Auth;
 
@@ -113,11 +113,22 @@ public class AuthEndpointTests : IntegrationTestBase
             "/api/auth/refresh", new RefreshRequest(second.RefreshToken));
         afterReuse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        var tokens = await Client.GetFromJsonAsync<List<TokenRow>>("/api/auth/debug/tokens");
-        tokens.Should().HaveCount(2)
-            .And.OnlyContain(t => t.RevokedAt == Factory.Clock.UtcNow);
+        await WithDbContextAsync(async db =>
+        {
+            var tokens = await db.RefreshTokens.ToListAsync();
+            tokens.Should().HaveCount(2)
+                .And.OnlyContain(t => t.RevokedAt == Factory.Clock.UtcNow);
+        });
     }
 
-    private sealed record TokenRow(
-        [property: JsonPropertyName("revokedAt")] DateTime? RevokedAt);
+    // Refresh-token metadata (user IDs, families, revocation) must not be
+    // readable over HTTP. A debug listing endpoint used to expose it to
+    // anonymous callers in every environment.
+    [Fact]
+    public async Task DebugTokensEndpoint_DoesNotExist()
+    {
+        var response = await Client.GetAsync("/api/auth/debug/tokens");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

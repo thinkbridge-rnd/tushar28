@@ -2,8 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using QuotesApi.DTOs.Auth;
 using QuotesApi.Services.Auth;
-using Microsoft.EntityFrameworkCore;
-using QuotesApi.Data;
 namespace QuotesApi.Extensions;
 
 public static class AuthEndpoints
@@ -63,27 +61,6 @@ public static class AuthEndpoints
         })
         .WithName("RefreshToken")
         .WithTags("Authentication");
-
-
-        group.MapGet("/debug/tokens", async (AppDbContext context) =>
-        {
-            var tokens = await context.RefreshTokens
-                .OrderBy(x => x.Id)
-                .Select(x => new
-                {
-                    x.Id,
-                    x.UserId,
-                    x.FamilyId,
-                    x.ExpiresAt,
-                    x.RevokedAt,
-                    IsReplaced = x.ReplacedByToken != null
-                })
-                .ToListAsync();
-
-            return Results.Ok(tokens);
-        })
-        .WithTags("Authentication");
-
 
         return app;
     }

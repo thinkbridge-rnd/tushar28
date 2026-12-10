@@ -8,7 +8,7 @@
 |---|---|---|
 | `Database/MigrationTests` | EF migrations applied on a fresh DB | 1 |
 | `Quotes/QuoteEndpointTests` | `POST` / `GET` / `GET {id}` / `DELETE /api/quotes` | 8 |
-| `Authentication/AuthEndpointTests` | `/api/auth/login`, `/refresh`, `/debug/tokens` | 2 |
+| `Authentication/AuthEndpointTests` | `/api/auth/login`, `/refresh` (incl. rejection paths); `/debug/tokens` removed | 10 |
 | `Collections/CollectionEndpointTests` | all four `/api/collections` endpoints | 1 |
 
 ## 1. WebApplicationFactory Subclass
