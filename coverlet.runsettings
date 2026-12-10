@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Coverage settings picked up by every test project via Directory.Build.props. -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <!-- Test assemblies and test fakes are not production code. -->
+          <Exclude>[*.Tests]*,[*.Tests.*]*,[Tests.*]*,[*]*.Migrations.*,[*]Microsoft.AspNetCore.OpenApi.Generated*,[*]System.Runtime.CompilerServices*</Exclude>
+          <!-- EF Core migrations and design-time factories are generated / tooling-only. -->
+          <ExcludeByFile>**/Migrations/**/*.cs,**/*DesignTimeDbContextFactory.cs,**/obj/**/*.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+          <SkipAutoProps>true</SkipAutoProps>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

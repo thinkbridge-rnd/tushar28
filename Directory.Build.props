@@ -1,0 +1,6 @@
+<Project>
+  <!-- Shared coverage exclusions for every test project (used by dotnet test with XPlat Code Coverage). -->
+  <PropertyGroup>
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)coverlet.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+</Project>
