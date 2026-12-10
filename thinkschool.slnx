@@ -1,0 +1,37 @@
+<Solution>
+  <Folder Name="/day-1/" />
+  <Folder Name="/day-1/OrderManagement/">
+    <Project Path="day-1/OrderManagement/OrderManagement/OrderManagement.csproj" />
+    <Project Path="day-1/OrderManagement/OrderManagement.Tests/OrderManagement.Tests.csproj" />
+  </Folder>
+  <Folder Name="/day-1/piece1/">
+    <Project Path="day-1/piece1/hello-cs/hello-cs.csproj" />
+  </Folder>
+  <Folder Name="/day-1/piece2/">
+    <Project Path="day-1/piece2/QuotesApi/QuotesApi.csproj" />
+  </Folder>
+  <Folder Name="/day-2/" />
+  <Folder Name="/day-2/Domain-Unit-Testing/">
+    <Project Path="day-2/Domain-Unit-Testing/Domain/Domain.csproj" />
+    <Project Path="day-2/Domain-Unit-Testing/Tests.Domain/Tests.Domain.csproj" />
+  </Folder>
+  <Folder Name="/day-2/jwt-authentication/">
+    <Project Path="day-2/jwt-authentication/QuotesApi/QuotesApi.csproj" />
+  </Folder>
+  <Folder Name="/day-2/piece1/">
+    <Project Path="day-2/piece1/QuotesApi/QuotesApi.csproj" />
+    <Project Path="day-2/piece1/QuotesApi.Tests/QuotesApi.Tests.csproj" />
+  </Folder>
+  <Folder Name="/day-2/piece2-cancellation-token-propagation/">
+    <Project Path="day-2/piece2-cancellation-token-propagation/QuotesApi/QuotesApi.csproj" />
+    <Project Path="day-2/piece2-cancellation-token-propagation/Tests/QuotesApi.Tests/QuotesApi.Tests.csproj" />
+  </Folder>
+  <Folder Name="/day-3/" />
+  <Folder Name="/day-3/entra-id-authentication/">
+    <Project Path="day-3/entra-id-authentication/QuotesApi/QuotesApi.csproj" />
+    <Project Path="day-3/entra-id-authentication/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj" />
+    <Project Path="day-3/entra-id-authentication/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj" />
+    <Project Path="day-3/entra-id-authentication/Quotes.Tests.Integration.SqlServer/Quotes.Tests.Integration.SqlServer.csproj" />
+    <Project Path="day-3/entra-id-authentication/Tests.Authorization/Tests.Authorization.csproj" />
+  </Folder>
+</Solution>
