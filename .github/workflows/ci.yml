@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+# Cancel superseded runs on the same branch / PR.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  COVERAGE_THRESHOLD: 70
+
+jobs:
+  build-and-test:
+    name: Build, test & coverage
+    runs-on: ubuntu-latest   # has Docker, needed by the Testcontainers SQL Server tests
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Projects target both net10.0 and net11.0, so both runtimes are needed.
+      - name: Setup .NET 10 (and 11)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Test
+        run: >
+          dotnet test --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --collect:"XPlat Code Coverage"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: "**/TestResults/**/*.trx"
+          if-no-files-found: warn
+
+      - name: Merge coverage reports
+        if: always()
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator \
+            -reports:"**/TestResults/**/coverage.cobertura.xml" \
+            -targetdir:coverage-report \
+            -reporttypes:"Cobertura;HtmlInline;JsonSummary;MarkdownSummaryGithub"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage-report/
+          if-no-files-found: warn
+
+      - name: Enforce coverage >= ${{ env.COVERAGE_THRESHOLD }}%
+        run: |
+          cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+          coverage=$(jq '.summary.linecoverage' coverage-report/Summary.json)
+          echo "Line coverage: ${coverage}% (threshold ${COVERAGE_THRESHOLD}%)"
+          if awk -v c="$coverage" -v t="$COVERAGE_THRESHOLD" 'BEGIN { exit !(c < t) }'; then
+            echo "::error::Line coverage ${coverage}% is below ${COVERAGE_THRESHOLD}%"
+            exit 1
+          fi
