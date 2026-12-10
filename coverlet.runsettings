@@ -10,7 +10,7 @@
           <Exclude>[*.Tests]*,[*.Tests.*]*,[Tests.*]*,[*]*.Migrations.*,[*]Microsoft.AspNetCore.OpenApi.Generated*,[*]System.Runtime.CompilerServices*</Exclude>
           <!-- EF Core migrations and design-time factories are generated / tooling-only. -->
           <ExcludeByFile>**/Migrations/**/*.cs,**/*DesignTimeDbContextFactory.cs,**/obj/**/*.cs</ExcludeByFile>
-          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+          <ExcludeByAttribute>GeneratedCodeAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
           <SkipAutoProps>true</SkipAutoProps>
         </Configuration>
       </DataCollector>
