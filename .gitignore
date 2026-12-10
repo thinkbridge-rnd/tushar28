@@ -34,6 +34,8 @@ coverage*.json
 coverage*.xml
 coverage*.info
 TestResults/
+coverage-report/
+coveragereport/
 
 # ============================
 # IDEs / Editors
@@ -96,3 +98,12 @@ $RECYCLE.BIN/
 *.swp
 *.bak
 *.cache
+
+# ============================
+# Local databases (SQLite etc.)
+# ============================
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
