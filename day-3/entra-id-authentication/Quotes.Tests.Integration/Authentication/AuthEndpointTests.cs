@@ -50,6 +50,41 @@ public class AuthEndpointTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Theory]
+    [InlineData("", Password)]
+    [InlineData(Email, "")]
+    [InlineData("   ", "   ")]
+    public async Task Login_WithBlankEmailOrPassword_Returns400(string email, string password)
+    {
+        var response = await Client.PostAsJsonAsync(
+            "/api/auth/login", new LoginRequest(email, password));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Refresh_WithBlankToken_Returns400(string refreshToken)
+    {
+        var response = await Client.PostAsJsonAsync(
+            "/api/auth/refresh", new RefreshRequest(refreshToken));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    // A forged or guessed refresh token must never mint new tokens.
+    [Fact]
+    public async Task Refresh_WithUnknownToken_Returns401()
+    {
+        await SeedUserAsync(Email, Password);
+
+        var response = await Client.PostAsJsonAsync(
+            "/api/auth/refresh", new RefreshRequest("not-a-token-we-ever-issued"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     [Fact]
     public async Task Refresh_WhenRotatedTokenIsReplayed_Returns401AndRevokesWholeFamily()
     {
