@@ -2,20 +2,22 @@
 
 Builds on [serilog-correlation](../serilog-correlation/README.md). Every request
 now produces a trace: one span for the request, a child span for each EF Core
-query and each outbound HttpClient call, and our own spans where automatic
+query and each outbound HttpClient call, and a custom span where automatic
 instrumentation can't see the work.
 
-## Packages
+## OTel setup
 
-```
-OpenTelemetry.Extensions.Hosting
-OpenTelemetry.Instrumentation.AspNetCore
-OpenTelemetry.Instrumentation.EntityFrameworkCore   (prerelease)
-OpenTelemetry.Instrumentation.Http
-OpenTelemetry.Exporter.OpenTelemetryProtocol        (for AddOtlpExporter)
+**Packages** (QuotesApi.csproj)
+
+```xml
+<PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+<PackageReference Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" Version="1.21.0-beta.2" />
+<PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
 ```
 
-## Setup
+`OpenTelemetry.Exporter.OpenTelemetryProtocol` provides `AddOtlpExporter()`.
 
 **Program.cs**
 
@@ -34,23 +36,12 @@ builder.Services.AddOpenTelemetry()
 
         if (exportToOtlp)
         {
-            tracing.AddOtlpExporter();
+            tracing.AddOtlpExporter();   // http://localhost:4317 by default
         }
     });
 ```
 
-`AddSource` matters: spans from an `ActivitySource` that isn't registered are
-never recorded.
-
-The OTLP exporter sends to `http://localhost:4317` by default. Set
-`OTEL_EXPORTER_OTLP_ENDPOINT` to send somewhere else. The test hosts set
-`Tracing:ExportToOtlp=false`: there's no collector in tests, and without the
-switch each test host waits for one on shutdown (the integration suite went
-from 7 s to 26 s).
-
-## Custom span
-
-**Telemetry/QuotesApiTelemetry.cs**
+**Telemetry/QuotesApiTelemetry.cs**: the app's own trace source
 
 ```csharp
 public static class QuotesApiTelemetry
@@ -60,8 +51,8 @@ public static class QuotesApiTelemetry
 }
 ```
 
-**Services/Auth/AuthService.cs**: refresh-token rotation is several queries
-and a transaction, so it gets one span that groups them:
+**Services/Auth/AuthService.cs**: custom span for refresh-token rotation
+(several queries in one transaction)
 
 ```csharp
 using var activity = QuotesApiTelemetry.Source.StartActivity("rotate-refresh-token");
@@ -70,27 +61,39 @@ activity?.SetTag("user.id", existingToken.UserId);
 activity?.SetTag("refresh_token.state", state.ToString());
 ```
 
-`activity` is `null` when nothing is listening, hence the `?.`.
+## Trace in Jaeger
 
-A refresh then looks like this in the trace view:
+`POST /api/auth/refresh`: the request span, the custom `rotate-refresh-token`
+span inside it, and its four EF Core queries inside that.
+
+![Jaeger trace of POST /api/auth/refresh with nested spans](docs/jaeger-trace.png)
 
 ```
-POST /api/auth/refresh                 (ASP.NET Core)
-└── rotate-refresh-token               (QuotesApi)  user.id=1 state=Active
-    ├── SELECT RefreshTokens           (EF Core)
-    ├── SELECT Users                   (EF Core)
-    └── INSERT / UPDATE RefreshTokens  (EF Core)
+POST /api/auth/refresh          ASP.NET Core   110 ms
+└── rotate-refresh-token        QuotesApi      103 ms   user.id=1, refresh_token.state=Active
+    ├── main                    EF Core        SELECT RefreshTokens
+    ├── main                    EF Core        SELECT Users
+    ├── main                    EF Core        UPDATE RefreshTokens   (revoke old token)
+    └── main                    EF Core        INSERT RefreshTokens   (replacement)
 ```
+
+EF Core spans are named after the database, and SQLite's database is `main`.
+The SQL is in each span's `db.statement` tag.
 
 ## Logs and traces share one id
 
-No new code needed. `TraceIdLogContextMiddleware` (from serilog-correlation)
-already logs `Activity.Current.TraceId`, the same W3C trace id OpenTelemetry
-exports. Copy the `[TraceId]` from a console line and search for it in Jaeger.
+The Serilog console line for the same request:
 
-## See the traces locally
+```
+[11:18:12 INF] [10e2e20980ea080f6f4cc217a325d07a] Serilog.AspNetCore.RequestLoggingMiddleware: HTTP POST /api/auth/refresh responded 200 in 110.1708 ms
+```
 
-Run either one, then call a few endpoints:
+`10e2e20980ea080f6f4cc217a325d07a` is the trace id in the screenshot. No new
+code was needed for this: `TraceIdLogContextMiddleware` (from
+serilog-correlation) already logs `Activity.Current.TraceId`, the same W3C
+trace id that OpenTelemetry exports.
+
+## Run it locally
 
 ```bash
 # Jaeger: UI at http://localhost:16686
@@ -98,11 +101,13 @@ docker run --rm -p 16686:16686 -p 4317:4317 jaegertracing/all-in-one
 
 # or the Aspire dashboard: UI at http://localhost:18888
 docker run --rm -p 18888:18888 -p 4317:18889 mcr.microsoft.com/dotnet/aspire-dashboard
-```
 
-```bash
 dotnet run --project QuotesApi
 ```
+
+Then log in and call `POST /api/auth/refresh` with the refresh token, and
+open the `QuotesApi` service in the UI. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to
+send traces somewhere other than `localhost:4317`.
 
 ## Tests
 
@@ -117,6 +122,11 @@ through the real pipeline and checks:
 
 Each test sends its own `traceparent` header and only looks at spans in that
 trace, because tracer providers in parallel test hosts see each other's spans.
+
+The test hosts set `Tracing:ExportToOtlp=false`. No collector runs in tests,
+and without the switch each test host waits for one on shutdown (the
+integration suite went from 7 s to 26 s). Spans are still created, just not
+sent.
 
 ```bash
 dotnet test OpenTelemetryTracing.slnx
