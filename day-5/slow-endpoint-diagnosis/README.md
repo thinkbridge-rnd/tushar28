@@ -192,6 +192,24 @@ requests
 Before the fix, `GET /api/collections/{id:int}` would show `max_db_calls = 51`
 for the demo collection. After it, the route drops out of the results (2 calls).
 
+### Testing the KQL without an Azure subscription
+
+[`docs/kql-test.kql`](docs/kql-test.kql) holds the real Jaeger traces from
+this exercise, shaped like the App Insights `requests` and `dependencies`
+tables, with both queries above below them unchanged. Paste it into
+[Azure Data Explorer](https://dataexplorer.azure.com) (free, Microsoft account
+only), select all and run it. Set `fix_applied` to `false` or `true` to choose
+the data:
+
+| `fix_applied`     | Slow endpoints (p95 > 500 ms)     | Likely N+1s (> 10 DB calls)             |
+| ----------------- | --------------------------------- | --------------------------------------- |
+| `false` (before)  | collection endpoint, p95 ≈ 900 ms | collection endpoint, `max_db_calls = 51` |
+| `true` (after)    | still listed (cold start)         | no rows                                 |
+
+The "after" run is only 3 requests, and one of them is the 1.1 s cold start,
+which sets the p95. That is why the per-request DB call count is the better
+N+1 detector: it doesn't depend on how warm the app is.
+
 ## Run it locally
 
 ```bash
