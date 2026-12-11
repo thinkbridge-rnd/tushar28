@@ -1,0 +1,2 @@
+# azd environment state (subscription ids, secrets like JWT_SIGNING_KEY)
+.azure/

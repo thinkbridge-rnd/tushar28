@@ -1,34 +1,53 @@
-# Day 5 — Azure Container Apps environment
+# Day 5 · Azure Container Apps fundamentals
 
-## az commands: resource group + environment
+## az commands
 
-```powershell
-# one-time setup
-az login
-az extension add --name containerapp --upgrade
-az provider register --namespace Microsoft.App --wait
-az provider register --namespace Microsoft.OperationalInsights --wait
+<!-- commands:start -->
+```pwsh
+az provider register -n Microsoft.App --wait
+az provider register -n Microsoft.OperationalInsights --wait
+az extension add -n containerapp --upgrade -y
 
-# resource group
 az group create -n thinkschool-rg -l centralindia
-
-# Container Apps environment
 az containerapp env create -n thinkschool-env -g thinkschool-rg -l centralindia
-
-# show the environment
 az containerapp env show -n thinkschool-env -g thinkschool-rg -o json
 ```
+<!-- commands:end -->
 
-All of the above is in [create-environment.ps1](create-environment.ps1). It runs the commands, saves the output to `env-show.json` and pastes it below.
-
-## az containerapp env show output
+## `az containerapp env show` output
 
 <!-- env-show:start -->
-_Not run yet: needs an Azure subscription. Run `create-environment.ps1` to fill this in._
-<!-- env-show:end -->
+> **Pending:** not run yet (no Azure subscription). The block below shows the expected structure with `<placeholders>`; it will be replaced with the real output.
 
-## Clean up
-
-```powershell
-az group delete -n thinkschool-rg --yes --no-wait
+```json
+{
+  "id": "/subscriptions/<subscription-id>/resourceGroups/thinkschool-rg/providers/Microsoft.App/managedEnvironments/thinkschool-env",
+  "location": "<region>",
+  "name": "thinkschool-env",
+  "properties": {
+    "appLogsConfiguration": {
+      "destination": "log-analytics",
+      "logAnalyticsConfiguration": {
+        "customerId": "<log-analytics-workspace-id>",
+        "sharedKey": null
+      }
+    },
+    "defaultDomain": "<generated-name>.<region>.azurecontainerapps.io",
+    "environmentMode": "WorkloadProfiles",
+    "provisioningState": "<provisioning-state>",
+    "publicNetworkAccess": "Enabled",
+    "staticIp": "<static-ip>",
+    "vnetConfiguration": null,
+    "workloadProfiles": [
+      {
+        "name": "Consumption",
+        "workloadProfileType": "Consumption"
+      }
+    ],
+    "zoneRedundant": false
+  },
+  "resourceGroup": "thinkschool-rg",
+  "type": "Microsoft.App/managedEnvironments"
+}
 ```
+<!-- env-show:end -->
