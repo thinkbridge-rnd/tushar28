@@ -39,11 +39,6 @@ public static class DbSeeder
 
     public const string DemoCollectionName = "Day 5 demo";
 
-    /// <summary>
-    /// Development only: one collection holding 50 quotes (the most a
-    /// collection allows), so GET /api/collections/{id} has real work to
-    /// trace. Creating quotes through the API needs an Entra token.
-    /// </summary>
     public static async Task SeedDemoCollectionAsync(AppDbContext context)
     {
         if (await context.Collections.AnyAsync(x => x.Name == DemoCollectionName))

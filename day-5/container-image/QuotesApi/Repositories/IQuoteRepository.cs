@@ -16,7 +16,6 @@ public interface IQuoteRepository
         CancellationToken cancellationToken
     );
 
-    /// <summary>Every quote whose id is in <paramref name="ids"/>, in one query.</summary>
     Task<List<Quote>> GetByIdsAsync(
         IReadOnlyCollection<int> ids,
         CancellationToken cancellationToken

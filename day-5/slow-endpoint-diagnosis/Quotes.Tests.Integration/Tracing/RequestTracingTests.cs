@@ -12,11 +12,7 @@ using QuotesApi.Telemetry;
 
 namespace Quotes.Tests.Integration.Tracing;
 
-/// <summary>
-/// Runs a refresh through the real pipeline and checks the spans the app
-/// produces. Every tracer provider in the process sees every span, so each
-/// test sends its own W3C traceparent and only looks at spans in that trace.
-/// </summary>
+/// <summary>Every tracer provider sees every span, so each test filters by its own traceparent.</summary>
 public class RequestTracingTests : IntegrationTestBase
 {
     private const string Email = "reader@test.local";
@@ -38,7 +34,6 @@ public class RequestTracingTests : IntegrationTestBase
     [Fact]
     public async Task Refresh_ExportsRotateSpan_UnderRequestSpan_WithEfQueriesInside()
     {
-        // Arrange
         await SeedUserAsync(Email, Password);
 
         var login = await _client.PostAsJsonAsync(
@@ -54,10 +49,8 @@ public class RequestTracingTests : IntegrationTestBase
         request.Headers.Add(
             "traceparent", $"00-{traceId}-{ActivitySpanId.CreateRandom()}-01");
 
-        // Act
         var response = await _client.SendAsync(request);
 
-        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var trace = SpansIn(traceId);
@@ -70,11 +63,9 @@ public class RequestTracingTests : IntegrationTestBase
         rotate.GetTagItem("user.id").Should().Be(1);
         rotate.GetTagItem("refresh_token.state").Should().Be("Active");
 
-        // The custom span sits inside the request's server span...
         rotate.Parent.Should().NotBeNull();
         rotate.Parent!.Kind.Should().Be(ActivityKind.Server);
 
-        // ...and the EF Core queries it runs are its children.
         trace.Where(s => s.ParentSpanId == rotate.SpanId)
             .Should().Contain(s => s.Source.Name.Contains("EntityFrameworkCore"));
     }
@@ -105,7 +96,6 @@ public class RequestTracingTests : IntegrationTestBase
     private List<Activity> SpansIn(ActivityTraceId traceId) =>
         _spans.Ended.Where(s => s.TraceId == traceId).ToList();
 
-    /// <summary>Collects every finished span; safe across parallel test hosts.</summary>
     private sealed class CollectingProcessor : BaseProcessor<Activity>
     {
         public ConcurrentQueue<Activity> Ended { get; } = new();

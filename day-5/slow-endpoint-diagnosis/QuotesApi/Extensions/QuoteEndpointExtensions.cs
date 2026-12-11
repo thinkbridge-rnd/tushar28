@@ -15,7 +15,6 @@ public static class QuoteEndpointExtensions
     public static IEndpointRouteBuilder MapQuoteEndpoints(
         this IEndpointRouteBuilder app)
     {
-        // POST: Create a quote (Authentication required)
         app.MapPost("/api/quotes", async (
             [FromBody] CreateQuoteRequest request,
 ClaimsPrincipal user,
@@ -45,7 +44,6 @@ CancellationToken cancellationToken) =>
                 ownerId,
                 clock);
 
-            // Quote.Create returns exactly one non-null result.
             if (quote is null)
             {
                 return Results.ValidationProblem(
@@ -84,8 +82,6 @@ CancellationToken cancellationToken) =>
         .ProducesValidationProblem()
         .RequireAuthorization("can-edit-quotes");
 
-
-        // GET: Get all quotes with pagination (Public)
         app.MapGet("/api/quotes", async (
             IQuoteRepository repository,
             ILogger<Program> logger,
@@ -138,8 +134,6 @@ CancellationToken cancellationToken) =>
 .ProducesValidationProblem()
 .RequireAuthorization();
 
-
-        // GET: Get quote by ID (Public)
         app.MapGet("/api/quotes/{id:int}", async (
             int id,
             IQuoteRepository repository,
@@ -191,7 +185,6 @@ CancellationToken cancellationToken) =>
         .Produces(StatusCodes.Status404NotFound)
         .ProducesValidationProblem();
 
-        // DELETE: Delete only your own quote
         app.MapDelete("/api/quotes/{id:int}", async (
             int id,
             ClaimsPrincipal user,
@@ -210,7 +203,6 @@ CancellationToken cancellationToken) =>
                 );
             }
 
-            // Check whether the current user owns this quote.
             var authorizationResult =
                 await authorizationService.AuthorizeAsync(
                     user,

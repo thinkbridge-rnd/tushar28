@@ -24,8 +24,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         _quoteOwnerId = quoteOwnerId;
     }
 
-    // Test-only 256-bit signing key so tests never depend on user-secrets
-    // (which are absent in CI). Not used outside the test host.
+    // Test-only key so tests never depend on user-secrets, which CI doesn't have.
     public const string TestJwtSecretKey =
         "dGVzdC1vbmx5LXNpZ25pbmcta2V5LWZvci1jaS0zMi1ieXRlcyE=";
 
@@ -35,7 +34,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("SeedUser:Email", "seed-user@test.local");
         builder.UseSetting("SeedUser:Password", "Test-Only-Password-123!");
 
-        // No collector runs in tests: telemetry is still created, just not sent.
+        // No collector runs in tests.
         builder.UseSetting("Telemetry:ExportToOtlp", "false");
 
         // Never reach Azure from tests, even when a developer has set a vault.
@@ -44,13 +43,11 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
-            // Replace the real repository with our test repository.
             services.RemoveAll<IQuoteRepository>();
 
             services.AddSingleton<IQuoteRepository>(
                 new FakeQuoteRepository(_quoteOwnerId));
 
-            // Use fake authentication only for authenticated tests.
             if (_authenticate)
             {
                 services.AddAuthentication(options =>

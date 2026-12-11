@@ -41,7 +41,6 @@ public class QuoteRepository : IQuoteRepository
         IReadOnlyCollection<int> ids,
         CancellationToken cancellationToken)
     {
-        // One round trip: WHERE "Id" IN (...), however many ids there are.
         return await _context.Quotes
             .AsNoTracking()
             .Where(q => ids.Contains(q.Id))

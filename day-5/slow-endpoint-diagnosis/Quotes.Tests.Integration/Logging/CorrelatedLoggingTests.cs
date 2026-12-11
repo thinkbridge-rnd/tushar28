@@ -11,11 +11,7 @@ using Serilog.Events;
 
 namespace Quotes.Tests.Integration.Logging;
 
-/// <summary>
-/// Runs requests through the real pipeline and captures the Serilog events
-/// it writes. Program.cs reads sinks from DI (ReadFrom.Services), so a sink
-/// registered here receives everything the configured console sink does.
-/// </summary>
+/// <summary>Program.cs reads sinks from DI, so a sink registered here sees every event.</summary>
 public class CorrelatedLoggingTests : IntegrationTestBase
 {
     private readonly CollectingSink _sink = new();
@@ -43,7 +39,6 @@ public class CorrelatedLoggingTests : IntegrationTestBase
 
         var requestEvents = EventsFor("/api/quotes/99999");
 
-        // The endpoint's own warning and the request summary line, at least.
         requestEvents.Select(e => e.MessageTemplate.Text).Should()
             .Contain("Quote {QuoteId} was not found")
             .And.Contain(t => t.StartsWith("HTTP {RequestMethod} {RequestPath}"));
@@ -72,7 +67,6 @@ public class CorrelatedLoggingTests : IntegrationTestBase
         var notFound = _sink.Events.Single(e =>
             e.MessageTemplate.Text == "Quote {QuoteId} was not found");
 
-        // The id is a searchable property, not just text baked into the message.
         notFound.Properties["QuoteId"].Should().BeOfType<ScalarValue>()
             .Which.Value.Should().Be(99999);
     }

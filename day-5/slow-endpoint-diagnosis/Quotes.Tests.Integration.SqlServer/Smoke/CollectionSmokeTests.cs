@@ -6,17 +6,12 @@ using QuotesApi.DTOs.Collections;
 
 namespace Quotes.Tests.Integration.SqlServer.Smoke;
 
-/// <summary>
-/// The collection aggregate on SQL Server: create, add a quote, list, remove.
-/// CollectionItems has a two-column primary key (CollectionId, QuoteId),
-/// which SQLite and SQL Server treat differently (see README).
-/// </summary>
+/// <summary>CollectionItems' composite key behaves differently on SQLite and SQL Server.</summary>
 public class CollectionSmokeTests(SqlServerFixture fixture) : SqlServerTestBase(fixture)
 {
     [Fact]
     public async Task Collection_CreateAddListRemove_Works()
     {
-        // Arrange
         var quote = await SeedQuoteAsync("owner-a");
 
         var create = await Client.PostAsJsonAsync(
@@ -25,10 +20,8 @@ public class CollectionSmokeTests(SqlServerFixture fixture) : SqlServerTestBase(
         var collection = await create.Content.ReadFromJsonAsync<CollectionDto>();
         var itemsUrl = $"/api/collections/{collection!.Id}/items";
 
-        // Act
         var add = await Client.PostAsJsonAsync(itemsUrl, new AddCollectionItemRequest(quote.Id));
 
-        // Assert
         add.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var listed = await Client.GetFromJsonAsync<List<CollectionDto>>("/api/collections");

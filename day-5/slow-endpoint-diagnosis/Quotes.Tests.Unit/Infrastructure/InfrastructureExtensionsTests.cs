@@ -7,11 +7,7 @@ using QuotesApi.Extensions;
 
 namespace Quotes.Tests.Unit.Infrastructure;
 
-/// <summary>
-/// The provider switch decides which database (and which migrations) the API
-/// talks to. A deploy-config typo must fail loudly at startup rather than
-/// silently fall back to a local SQLite file.
-/// </summary>
+/// <summary>A provider typo must fail at startup, not silently fall back to SQLite.</summary>
 public class InfrastructureExtensionsTests
 {
     private static IServiceProvider Build(Dictionary<string, string?> settings)
@@ -56,8 +52,7 @@ public class InfrastructureExtensionsTests
 
         var context = ResolveContext(provider);
 
-        // App code resolves AppDbContext; SQL Server must hand back the subclass
-        // that owns the SQL Server migrations.
+        // Must be the subclass that owns the SQL Server migrations.
         context.Should().BeOfType<SqlServerAppDbContext>();
         context.Database.ProviderName.Should().Be("Microsoft.EntityFrameworkCore.SqlServer");
     }

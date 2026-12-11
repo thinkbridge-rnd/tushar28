@@ -14,7 +14,6 @@ public static class CollectionEndpointExtensions
         var group = app.MapGroup("/api/collections")
             .WithTags("Collections");
 
-        // 1. Create collection
         group.MapPost("/", async (
             CreateCollectionRequest request,
             ICollectionRepository repository,
@@ -53,7 +52,6 @@ public static class CollectionEndpointExtensions
             }
         });
 
-        // 2. Add quote to collection
         group.MapPost("/{id:int}/items", async (
             int id,
             AddCollectionItemRequest request,
@@ -69,7 +67,6 @@ public static class CollectionEndpointExtensions
             if (collection is null)
                 return Results.NotFound("Collection not found.");
 
-            // Check that the quote actually exists.
             var quote = await quoteRepository.GetByIdAsync(
                 request.QuoteId,
                 cancellationToken
@@ -80,7 +77,6 @@ public static class CollectionEndpointExtensions
 
             try
             {
-                // Business logic belongs to aggregate root.
                 collection.AddItem(request.QuoteId);
 
                 await repository.UpdateAsync(
@@ -110,7 +106,6 @@ public static class CollectionEndpointExtensions
             }
         });
 
-        // 3. Remove quote from collection
         group.MapDelete("/{id:int}/items/{quoteId:int}", async (
             int id,
             int quoteId,
@@ -127,7 +122,6 @@ public static class CollectionEndpointExtensions
 
             try
             {
-                // Business logic belongs to aggregate root.
                 collection.RemoveItem(quoteId);
 
                 await repository.UpdateAsync(
@@ -148,7 +142,6 @@ public static class CollectionEndpointExtensions
             }
         });
 
-        // Get all collections
         group.MapGet("/", async (
             ICollectionRepository repository,
             CancellationToken cancellationToken) =>
@@ -168,7 +161,6 @@ public static class CollectionEndpointExtensions
             }));
         });
 
-        // Get one collection with the text of every quote in it
         group.MapGet("/{id:int}", async (
             int id,
             ICollectionRepository repository,
@@ -189,9 +181,7 @@ public static class CollectionEndpointExtensions
             activity?.SetTag("collection.id", collection.Id);
             activity?.SetTag("collection.item_count", collection.Items.Count);
 
-            // All the quotes in one query, not one query per item (N+1):
-            // a database round trip costs far more than matching 50 rows
-            // in memory.
+            // One query for all quotes, not one per item (N+1).
             var quoteIds = collection.Items
                 .Select(x => x.QuoteId)
                 .ToList();

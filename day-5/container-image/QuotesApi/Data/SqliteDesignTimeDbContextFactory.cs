@@ -3,14 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace QuotesApi.Data;
 
-/// <summary>
-/// Used only by the dotnet-ef tool, for the SQLite migrations in Migrations/.
-///
-/// It must exist alongside SqlServerDesignTimeDbContextFactory: without an
-/// exact factory for AppDbContext, dotnet-ef would use the SQL Server
-/// factory (SqlServerAppDbContext is an AppDbContext) and write SQLite
-/// migrations with SQL Server types.
-/// </summary>
+/// <summary>Required, or dotnet-ef would use the SQL Server factory for SQLite migrations.</summary>
 public class SqliteDesignTimeDbContextFactory
     : IDesignTimeDbContextFactory<AppDbContext>
 {

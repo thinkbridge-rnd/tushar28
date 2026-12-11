@@ -4,13 +4,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Quotes.Tests.Integration.Infrastructure;
 
-/// <summary>
-/// Mints real JWTs signed with the test key, using the issuer and
-/// audience from appsettings.json. The app validates them with its
-/// production JwtBearer setup — no fake authentication handler.
-/// "oid" and "scp" are mapped by JwtBearer to the objectidentifier
-/// and scope claim types the API's policies read.
-/// </summary>
 public static class TestTokens
 {
     public const string WriteScope = "quotes.write";
@@ -31,8 +24,7 @@ public static class TestTokens
         var key = new SymmetricSecurityKey(
             Convert.FromBase64String(QuotesApiFactory.TestJwtSecretKey));
 
-        // JWT lifetime is checked against real time by JwtBearer,
-        // so the token uses DateTime.UtcNow, not the fake clock.
+        // JwtBearer checks lifetime against real time, so use DateTime.UtcNow, not the fake clock.
         var token = new JwtSecurityToken(
             issuer: "QuotesApi",
             audience: "QuotesApiClient",

@@ -26,8 +26,6 @@ using QuotesApi.Telemetry;
 using Azure.Identity;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 
-// Startup-only logger: records a crash before the host's own logger exists.
-// The host builds its own Serilog logger from configuration below.
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .CreateLogger();
@@ -36,11 +34,6 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    // Secrets: when KeyVault:Uri is set, every secret in the vault becomes a
-    // configuration value ("AzureMonitor--ConnectionString" is read as
-    // "AzureMonitor:ConnectionString"). DefaultAzureCredential signs in with
-    // `az login` locally and with the managed identity in Azure, so no
-    // credential is stored anywhere. Empty in tests: they never call Azure.
     var keyVaultUri = builder.Configuration["KeyVault:Uri"];
 
     if (!string.IsNullOrWhiteSpace(keyVaultUri))
@@ -50,16 +43,7 @@ try
             new DefaultAzureCredential());
     }
 
-    // Logging: Serilog replaces the default logger. Levels, sinks and the
-    // output template come from the "Serilog" section of appsettings.json.
-    // preserveStaticLogger keeps each host's logger out of the static Log.Logger,
-    // so integration tests that start several hosts don't replace each other's.
-    // writeToProviders also hands every event to the registered
-    // Microsoft.Extensions.Logging providers. OpenTelemetry's log exporter is
-    // one of them: without it, no log line would reach Application Insights.
-    // ClearProviders first removes ASP.NET's default console and debug
-    // providers, which would otherwise print every line a second time.
-    // OpenTelemetry's provider is registered later, so it is kept.
+    // writeToProviders feeds OpenTelemetry's log exporter; preserveStaticLogger isolates test hosts.
     builder.Logging.ClearProviders();
     builder.Services.AddSerilog(
         (services, loggerConfiguration) => loggerConfiguration
@@ -69,25 +53,10 @@ try
         preserveStaticLogger: true,
         writeToProviders: true);
 
-    // OpenTelemetry: traces, metrics and logs.
-    // - Traces: one per request, with child spans for each EF Core query,
-    //   each outbound HttpClient call and our own QuotesApi spans.
-    // - Metrics: request duration and count per route, HttpClient calls,
-    //   and .NET runtime (GC, thread pool, memory).
-    // - Logs: every Serilog event (writeToProviders above), with its
-    //   properties (TraceId, UserId, ...) as attributes.
-    // The OTLP exporters send to http://localhost:4317 unless
-    // OTEL_EXPORTER_OTLP_ENDPOINT says otherwise. The .NET Aspire dashboard
-    // shows all three signals locally; Jaeger shows only traces.
-    // The trace id is the one Serilog already logs, so logs and traces match.
-    // Telemetry:ExportToOtlp=false turns OTLP export off (the test hosts do,
-    // as no collector runs there and each host would wait for one on shutdown).
+    // Tests turn OTLP off: no collector runs there, and shutdown would wait for one.
     var exportToOtlp = builder.Configuration.GetValue("Telemetry:ExportToOtlp", true);
 
-    // Application Insights: the Azure Monitor distro exports traces, metrics
-    // and logs. The connection string comes from Key Vault (see above), never
-    // from a file in the repo. Without one, Azure Monitor stays off (tests,
-    // or a local run with no vault), since UseAzureMonitor throws without it.
+    // UseAzureMonitor throws without a connection string, so it stays off in tests and local runs.
     var azureMonitorConnectionString =
         builder.Configuration["AzureMonitor:ConnectionString"];
 
@@ -117,11 +86,8 @@ try
         .WithMetrics(metrics =>
         {
             metrics
-                // http.server.request.duration, by method, route and status:
-                // the local view of what the App Insights alert watches.
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
-                // Built into .NET 9+: GC, thread pool, memory, exceptions.
                 .AddMeter("System.Runtime");
 
             if (exportToOtlp)
@@ -134,29 +100,21 @@ try
     {
         openTelemetry.WithLogging(
             logging => logging.AddOtlpExporter(),
-            // Sends the rendered message as well as the template, so the
-            // dashboard shows "Quote 5 created by Seneca", not just "{QuoteId}".
             options => options.IncludeFormattedMessage = true);
     }
 
-    // Infrastructure
     builder.Services.AddInfrastructure(builder.Configuration);
 
-    // Authentication configuration
     const string CustomJwtScheme = "CustomJwt";
     const string EntraJwtScheme = "EntraJwt";
     const string SmartJwtScheme = "SmartJwt";
 
-    // Typed "Jwt" settings. The validator rejects a missing or weak key, and
-    // ValidateOnStart runs it at startup instead of on the first login.
     builder.Services
         .AddOptions<JwtOptions>()
         .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
         .ValidateOnStart();
     builder.Services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
 
-    // The custom JWT handler reads the same JwtOptions from DI, so token
-    // issuing (AuthService) and token validation always agree.
     builder.Services
         .AddOptions<JwtBearerOptions>(CustomJwtScheme)
         .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
@@ -280,10 +238,8 @@ try
 
     builder.Services.AddScoped<IAuthorizationHandler, CanDeleteQuoteHandler>();
 
-    // Clock
     builder.Services.AddSingleton<IClock, SystemClock>();
 
-    // Auth service
     builder.Services.AddScoped<IAuthService, AuthService>();
     builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
     builder.Services.AddSingleton<RefreshTokenRotationService>();
@@ -311,17 +267,10 @@ try
 
     var app = builder.Build();
 
-    // First, so every later log line in the request (request summary,
-    // unhandled-exception errors, endpoint logs) carries the same TraceId.
+    // First, so every later log line in the request carries the same TraceId.
     app.UseTraceIdLogContext();
 
-    // One summary line per request ("HTTP GET /api/quotes responded 200 in 12 ms").
-    // Placed outside ExceptionMiddleware so it records the final status code.
-    // Given the host's logger: by default it writes to the static Log.Logger,
-    // which here is only the startup logger.
-    // The summary is written after UseUserIdLogContext's scope has ended, so
-    // UserId is added here too: it is the one line every request has
-    // (a 401 or 403 logs nothing else).
+    // Outside ExceptionMiddleware so it logs the final status code.
     app.UseSerilogRequestLogging(options =>
     {
         options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
@@ -338,7 +287,6 @@ try
 
     app.UseMiddleware<ExceptionMiddleware>();
 
-    // Apply migrations
     using (var scope = app.Services.CreateScope())
     {
         var dbContext = scope.ServiceProvider
@@ -356,28 +304,23 @@ try
         }
     }
 
-    // Swagger
     app.UseSwagger();
     app.UseSwaggerUI();
 
-    // Middleware
     app.UseAuthentication();
 
-    // After authentication, which sets HttpContext.User: adds "UserId" to
-    // every later log line, the authorization handlers' and endpoints' included.
+    // Must follow UseAuthentication, which sets HttpContext.User.
     app.UseUserIdLogContext();
 
     app.UseAuthorization();
 
-    // Endpoints
     app.MapAuthEndpoints();
     app.MapQuoteEndpoints();
     app.MapCollectionEndpoints();
 
     app.Run();
 }
-// WebApplicationFactory stops Program at Build() with HostAbortedException
-// on purpose, so that one is not a crash.
+// WebApplicationFactory aborts the host with HostAbortedException on purpose; not a crash.
 catch (Exception exception) when (exception is not HostAbortedException)
 {
     Log.Fatal(exception, "QuotesApi terminated unexpectedly");

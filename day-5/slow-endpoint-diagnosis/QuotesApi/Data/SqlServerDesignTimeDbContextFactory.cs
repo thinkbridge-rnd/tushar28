@@ -3,15 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace QuotesApi.Data;
 
-/// <summary>
-/// Used only by the dotnet-ef tool, to create SQL Server migrations:
-///
-///   dotnet ef migrations add &lt;Name&gt; --context SqlServerAppDbContext
-///       --output-dir Migrations/SqlServer
-///
-/// Adding a migration never opens a connection, so the connection string
-/// here is a placeholder. The real one comes from configuration at runtime.
-/// </summary>
+/// <summary>dotnet-ef only; adding a migration never connects, so the connection string is a placeholder.</summary>
 public class SqlServerDesignTimeDbContextFactory
     : IDesignTimeDbContextFactory<SqlServerAppDbContext>
 {

@@ -3,11 +3,6 @@ using QuotesApi.DTOs;
 
 namespace QuotesApi.Validators;
 
-/// <summary>
-/// Runs the data-annotation rules on a CreateQuoteRequest and groups
-/// the failures by field, in the shape Results.ValidationProblem expects.
-/// An empty dictionary means the request is valid.
-/// </summary>
 public static class CreateQuoteRequestValidator
 {
     public static Dictionary<string, string[]> Validate(

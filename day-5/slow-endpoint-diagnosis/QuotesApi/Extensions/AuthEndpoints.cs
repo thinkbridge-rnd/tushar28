@@ -11,7 +11,6 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/api/auth");
 
-        // Login
         group.MapPost("/login", async (
             [FromBody] LoginRequest request,
             IAuthService authService) =>
@@ -37,7 +36,6 @@ public static class AuthEndpoints
         .WithName("Login")
         .WithTags("Authentication");
 
-        // Refresh
         group.MapPost("/refresh", async (
             [FromBody] RefreshRequest request,
             IAuthService authService) =>

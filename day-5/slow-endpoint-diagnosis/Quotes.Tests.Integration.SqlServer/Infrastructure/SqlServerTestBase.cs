@@ -5,16 +5,6 @@ using QuotesApi.Models;
 
 namespace Quotes.Tests.Integration.SqlServer.Infrastructure;
 
-/// <summary>
-/// Base class for every SQL Server test.
-///
-/// The container and the API host are shared (see SqlServerFixture), so
-/// before each test this class:
-///   - empties every table with Respawn,
-///   - puts the fake clock back to its default time,
-///   - creates a fresh HttpClient (no auth header left over).
-/// Each test then seeds exactly the data it needs.
-/// </summary>
 [Collection(SqlServerCollection.Name)]
 public abstract class SqlServerTestBase : IAsyncLifetime
 {
@@ -84,10 +74,6 @@ public abstract class SqlServerTestBase : IAsyncLifetime
         });
     }
 
-    /// <summary>
-    /// Runs code against a fresh AppDbContext from the API's own container,
-    /// i.e. the SqlServerAppDbContext the app itself uses.
-    /// </summary>
     protected async Task WithDbContextAsync(Func<AppDbContext, Task> action)
     {
         using var scope = Factory.Services.CreateScope();

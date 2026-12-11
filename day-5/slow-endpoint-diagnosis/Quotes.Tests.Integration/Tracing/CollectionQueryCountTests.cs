@@ -11,11 +11,6 @@ using QuotesApi.DTOs.Collections;
 
 namespace Quotes.Tests.Integration.Tracing;
 
-/// <summary>
-/// Guards the Day 5 N+1 fix with the same evidence the trace gave:
-/// the EF Core spans directly under the load-collection-quotes span.
-/// Before the fix there was one per item; now there must be exactly one.
-/// </summary>
 public class CollectionQueryCountTests : IntegrationTestBase
 {
     private const int ItemCount = 20;
@@ -36,7 +31,6 @@ public class CollectionQueryCountTests : IntegrationTestBase
     [Fact]
     public async Task GetById_LoadsAllQuotesInOneQuery()
     {
-        // Arrange
         var create = await _client.PostAsJsonAsync(
             "/api/collections", new CreateCollectionRequest("Stoics", OwnerId: 1));
         var collection = await create.Content.ReadFromJsonAsync<CollectionDto>();
@@ -56,10 +50,8 @@ public class CollectionQueryCountTests : IntegrationTestBase
         request.Headers.Add(
             "traceparent", $"00-{traceId}-{ActivitySpanId.CreateRandom()}-01");
 
-        // Act
         var response = await _client.SendAsync(request);
 
-        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var details = await response.Content.ReadFromJsonAsync<CollectionDetailsResponse>();
         details!.Quotes.Should().HaveCount(ItemCount);
@@ -72,9 +64,7 @@ public class CollectionQueryCountTests : IntegrationTestBase
 
         load.GetTagItem("collection.item_count").Should().Be(ItemCount);
 
-        // Only direct children: every test host running in parallel has its
-        // own EF Core instrumentation, and each one records the same query
-        // again, nested under the first span. Direct children count queries.
+        // Direct children only: parallel test hosts each re-record the query as a nested span.
         trace.Where(s =>
                 s.ParentSpanId == load.SpanId &&
                 s.Source.Name.Contains("EntityFrameworkCore"))
@@ -83,7 +73,6 @@ public class CollectionQueryCountTests : IntegrationTestBase
 
     private sealed record CollectionDto(int Id);
 
-    /// <summary>Collects every finished span; safe across parallel test hosts.</summary>
     private sealed class CollectingProcessor : BaseProcessor<Activity>
     {
         public ConcurrentQueue<Activity> Ended { get; } = new();

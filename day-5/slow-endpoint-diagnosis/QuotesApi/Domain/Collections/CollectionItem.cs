@@ -6,7 +6,6 @@ public sealed class CollectionItem
 
     public DateTime AddedAt { get; private set; }
 
-    // EF Core requires a constructor
     private CollectionItem()
     {
     }

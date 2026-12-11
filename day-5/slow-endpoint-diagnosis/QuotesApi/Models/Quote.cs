@@ -23,10 +23,7 @@ public class Quote
 
     public string OwnerId { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Creates a valid quote, or returns the first rule it breaks.
-    /// Exactly one of the two results is non-null.
-    /// </summary>
+    /// <summary>Exactly one of Quote and Error is non-null.</summary>
     public static (Quote? Quote, DomainError? Error) Create(
         string? author,
         string? text,

@@ -10,11 +10,6 @@ public enum RefreshTokenState
     Revoked
 }
 
-/// <summary>
-/// The refresh-token rotation rules, kept free of database access so they
-/// can be unit-tested. AuthService loads and saves the tokens; this class
-/// decides what happens to them.
-/// </summary>
 public class RefreshTokenRotationService
 {
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromDays(7);
@@ -28,8 +23,7 @@ public class RefreshTokenRotationService
 
     public RefreshTokenState Evaluate(RefreshToken token)
     {
-        // A token that was already replaced is being presented again:
-        // someone is replaying an old token.
+        // Checked first: a replaced token being presented again is a replay.
         if (token.ReplacedByToken is not null)
             return RefreshTokenState.Reused;
 
@@ -42,10 +36,6 @@ public class RefreshTokenRotationService
         return RefreshTokenState.Active;
     }
 
-    /// <summary>
-    /// Revokes every token in the rotation chain. Tokens already revoked
-    /// keep their original revocation time.
-    /// </summary>
     public void RevokeFamily(IEnumerable<RefreshToken> familyTokens)
     {
         var now = _clock.UtcNow;
@@ -56,10 +46,6 @@ public class RefreshTokenRotationService
         }
     }
 
-    /// <summary>
-    /// Revokes the current token, links it to its replacement and
-    /// returns the replacement in the same family.
-    /// </summary>
     public RefreshToken Rotate(RefreshToken current, string newTokenHash)
     {
         var now = _clock.UtcNow;

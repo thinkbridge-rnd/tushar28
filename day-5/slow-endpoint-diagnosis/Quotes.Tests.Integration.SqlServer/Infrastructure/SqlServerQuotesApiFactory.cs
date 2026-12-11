@@ -8,19 +8,9 @@ using QuotesApi.Services;
 
 namespace Quotes.Tests.Integration.SqlServer.Infrastructure;
 
-/// <summary>
-/// Boots the real QuotesApi against the Testcontainers SQL Server.
-///
-/// The database is not swapped in test code: the factory only sets
-/// Database:Provider = SqlServer and the container's connection string,
-/// so the API's own provider switch (InfrastructureExtensions) and its
-/// own startup migration (Program.cs) are what get tested.
-/// The only service replaced is IClock.
-/// </summary>
 public sealed class SqlServerQuotesApiFactory : WebApplicationFactory<Program>
 {
-    // Test-only 256-bit signing key, so tests never depend on
-    // user-secrets (absent in CI). Not used outside the test host.
+    // Test-only key, so tests never depend on user-secrets (absent in CI).
     public const string TestJwtSecretKey =
         "dGVzdC1vbmx5LXNpZ25pbmcta2V5LWZvci1jaS0zMi1ieXRlcyE=";
 
@@ -45,7 +35,6 @@ public sealed class SqlServerQuotesApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:SqlServer", _connectionString);
         builder.UseSetting("Jwt:SigningKey", TestJwtSecretKey);
 
-        // Keep test output readable: only warnings and errors from the app.
         builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
 
         // No collector runs in tests: telemetry is still created, just not sent.

@@ -16,20 +16,16 @@ public class AuthEndpointTests : IntegrationTestBase
     [Fact]
     public async Task Login_WithValidCredentials_IssuesTokenMatchingConfiguredIssuerAudienceAndLifetime()
     {
-        // Arrange
         await SeedUserAsync(Email, Password);
 
-        // Act
         var response = await Client.PostAsJsonAsync(
             "/api/auth/login", new LoginRequest(Email, Password));
 
-        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
         body!.ExpiresIn.Should().Be(15 * 60);
 
-        // The token's real lifetime must match what the response tells the client.
         var token = new JwtSecurityTokenHandler().ReadJwtToken(body.AccessToken);
         token.Issuer.Should().Be("QuotesApi");
         token.Audiences.Should().ContainSingle().Which.Should().Be("QuotesApiClient");
@@ -39,14 +35,11 @@ public class AuthEndpointTests : IntegrationTestBase
     [Fact]
     public async Task Login_WithWrongPassword_Returns401()
     {
-        // Arrange
         await SeedUserAsync(Email, Password);
 
-        // Act
         var response = await Client.PostAsJsonAsync(
             "/api/auth/login", new LoginRequest(Email, "wrong-password"));
 
-        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -73,7 +66,6 @@ public class AuthEndpointTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    // A forged or guessed refresh token must never mint new tokens.
     [Fact]
     public async Task Refresh_WithUnknownToken_Returns401()
     {
@@ -88,7 +80,6 @@ public class AuthEndpointTests : IntegrationTestBase
     [Fact]
     public async Task Refresh_WhenRotatedTokenIsReplayed_Returns401AndRevokesWholeFamily()
     {
-        // Arrange: log in, then rotate the refresh token once.
         await SeedUserAsync(Email, Password);
 
         var login = await Client.PostAsJsonAsync(
@@ -102,11 +93,9 @@ public class AuthEndpointTests : IntegrationTestBase
         var second = await rotate.Content.ReadFromJsonAsync<LoginResponse>();
         second!.RefreshToken.Should().NotBe(first.RefreshToken);
 
-        // Act: replay the already-rotated token.
         var replay = await Client.PostAsJsonAsync(
             "/api/auth/refresh", new RefreshRequest(first.RefreshToken));
 
-        // Assert: reuse is rejected and the newer token is revoked too.
         replay.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         var afterReuse = await Client.PostAsJsonAsync(
@@ -121,9 +110,7 @@ public class AuthEndpointTests : IntegrationTestBase
         });
     }
 
-    // Refresh-token metadata (user IDs, families, revocation) must not be
-    // readable over HTTP. A debug listing endpoint used to expose it to
-    // anonymous callers in every environment.
+    // Regression guard: a debug endpoint once exposed refresh-token metadata to anonymous callers.
     [Fact]
     public async Task DebugTokensEndpoint_DoesNotExist()
     {

@@ -4,27 +4,13 @@ using Serilog.Context;
 
 namespace QuotesApi.Middleware;
 
-/// <summary>
-/// Gives every log line written during an authenticated request a "UserId"
-/// property, and tags the request's span with "enduser.id".
-///
-/// In Application Insights the property lands in customDimensions, so one
-/// user's requests can be followed with
-/// <c>traces | where customDimensions.UserId == "..."</c>.
-///
-/// Must run after UseAuthentication, which is what fills HttpContext.User.
-/// Anonymous requests get no UserId.
-/// </summary>
 public static class UserIdLogContextMiddleware
 {
     public const string PropertyName = "UserId";
 
-    // OpenTelemetry semantic convention for the authenticated user.
     public const string SpanTagName = "enduser.id";
 
-    // Entra ID tokens carry the user's object id ("oid"); QuotesApi's own
-    // tokens carry the user id in "sub". JwtBearer maps both to these
-    // long claim types by default.
+    // JwtBearer maps Entra's "oid" and our own "sub" to these long claim types by default.
     private const string ObjectIdClaimType =
         "http://schemas.microsoft.com/identity/claims/objectidentifier";
 
@@ -40,7 +26,6 @@ public static class UserIdLogContextMiddleware
 
         Activity.Current?.SetTag(SpanTagName, userId);
 
-        // Await inside the using, so the property stays for the whole request.
         using (LogContext.PushProperty(PropertyName, userId))
         {
             await next(context);

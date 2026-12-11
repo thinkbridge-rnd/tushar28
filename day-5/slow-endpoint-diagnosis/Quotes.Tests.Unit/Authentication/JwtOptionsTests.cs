@@ -11,8 +11,7 @@ public class JwtOptionsTests
     // 32 zero bytes, Base64-encoded: the smallest key HMAC-SHA256 accepts.
     private static readonly string ValidKey = Convert.ToBase64String(new byte[32]);
 
-    // Same registration as Program.cs, so binding and validation are tested
-    // the way the app uses them.
+    // Mirrors Program.cs so binding and validation are tested the way the app uses them.
     private static JwtOptions Resolve(
         string? signingKey = null,
         string? issuer = "QuotesApi",
@@ -27,8 +26,7 @@ public class JwtOptionsTests
             ["Jwt:AccessTokenLifetime"] = accessTokenLifetime,
         };
 
-        // Leave unset keys out, as a real appsettings file would. A key with a
-        // null value would bind as default(TimeSpan) and skip the default.
+        // Drop nulls: a null key binds as default(TimeSpan) and skips the 15-minute default.
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(values.Where(v => v.Value is not null))
             .Build();

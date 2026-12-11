@@ -52,7 +52,6 @@ public class ExceptionMiddlewareTests
         context.Response.Body.Position = 0;
         var body = await new StreamReader(context.Response.Body).ReadToEndAsync();
 
-        // Internal details (connection strings, stack traces) must never reach the client.
         body.Should().NotContain("hunter2").And.NotContain("prod-db");
 
         using var json = JsonDocument.Parse(body);
@@ -62,8 +61,7 @@ public class ExceptionMiddlewareTests
         json.RootElement.GetProperty("traceId").GetString().Should().Be("trace-123");
     }
 
-    // Once headers are sent the status code can no longer change, so the
-    // middleware must rethrow and let the server abort the response.
+    // Once headers are sent the status can't change, so the middleware must rethrow.
     [Fact]
     public async Task InvokeAsync_WhenResponseHasAlreadyStarted_Rethrows()
     {

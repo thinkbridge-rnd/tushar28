@@ -79,8 +79,6 @@ public class AuthService : IAuthService
             return null;
         }
 
-        // Custom span: the EF queries below show up as its children,
-        // so the whole rotation reads as one step in the trace.
         using var activity = QuotesApiTelemetry.Source
             .StartActivity("rotate-refresh-token");
 
@@ -95,7 +93,6 @@ public class AuthService : IAuthService
         var existingToken = await _context.RefreshTokens
             .FirstOrDefaultAsync(x => x.Token == tokenHash);
 
-        // Token does not exist.
         if (existingToken is null)
         {
             return null;
@@ -106,7 +103,6 @@ public class AuthService : IAuthService
         activity?.SetTag("user.id", existingToken.UserId);
         activity?.SetTag("refresh_token.state", state.ToString());
 
-        // Detect reuse of an already replaced token.
         if (state == RefreshTokenState.Reused)
         {
             var familyTokens = await _context.RefreshTokens
@@ -128,7 +124,6 @@ public class AuthService : IAuthService
             return null;
         }
 
-        // Reject expired or revoked tokens.
         if (state != RefreshTokenState.Active)
         {
             return null;
@@ -142,20 +137,17 @@ public class AuthService : IAuthService
             return null;
         }
 
-        // Generate replacement refresh token.
         var newRawRefreshToken = _refreshTokenService.GenerateToken();
 
         var newTokenHash = _refreshTokenService
             .HashToken(newRawRefreshToken);
 
-        // Revoke old token and link it to its replacement.
         var replacement = _rotationService.Rotate(
             existingToken,
             newTokenHash);
 
         _context.RefreshTokens.Add(replacement);
 
-        // Generate new access token.
         var accessToken = GenerateAccessToken(user, now);
 
         await _context.SaveChangesAsync();

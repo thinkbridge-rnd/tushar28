@@ -2,14 +2,8 @@ using Microsoft.Extensions.Options;
 
 namespace QuotesApi.Options;
 
-/// <summary>
-/// Rejects a missing or weak JWT configuration. Registered with
-/// ValidateOnStart, so the app refuses to start instead of failing on the
-/// first login.
-/// </summary>
 public sealed class JwtOptionsValidator : IValidateOptions<JwtOptions>
 {
-    /// <summary>HMAC-SHA256 needs a key of at least 256 bits.</summary>
     public const int MinimumKeyBytes = 32;
 
     public ValidateOptionsResult Validate(string? name, JwtOptions options)

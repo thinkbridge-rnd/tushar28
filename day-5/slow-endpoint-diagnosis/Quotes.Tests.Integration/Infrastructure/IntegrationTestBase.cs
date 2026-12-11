@@ -5,19 +5,12 @@ using QuotesApi.Models;
 
 namespace Quotes.Tests.Integration.Infrastructure;
 
-/// <summary>
-/// xUnit creates a new instance of the test class for every test,
-/// so each test gets its own factory, HttpClient and in-memory database.
-/// Nothing is shared between tests.
-/// </summary>
 public abstract class IntegrationTestBase : IDisposable
 {
     protected IntegrationTestBase()
     {
         Factory = new QuotesApiFactory();
 
-        // Creating the client starts the host, which runs
-        // Program.cs — including Database.MigrateAsync().
         Client = Factory.CreateClient();
     }
 

@@ -20,8 +20,7 @@ public class TraceIdLogContextMiddlewareTests
             .WriteTo.Sink(_sink)
             .CreateLogger();
 
-        // Activity.Current flows between tests on the same async context;
-        // each test sets up the Activity it needs.
+        // Activity.Current can leak between tests that share an async context.
         Activity.Current = null;
     }
 
@@ -56,8 +55,7 @@ public class TraceIdLogContextMiddlewareTests
             return Task.CompletedTask;
         });
 
-        // The id returned to clients (ExceptionMiddleware's "traceId")
-        // matches the id on the log lines.
+        // The traceId clients see must match the one on the log lines.
         context.TraceIdentifier.Should().Be(expected);
         TraceIdOf(_sink.Events.Single()).Should().Be(expected);
     }

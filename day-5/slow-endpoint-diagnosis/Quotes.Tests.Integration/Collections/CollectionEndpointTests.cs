@@ -12,7 +12,6 @@ public class CollectionEndpointTests : IntegrationTestBase
     [Fact]
     public async Task Collection_CreateAddListRemove_EnforcesNoDuplicateItems()
     {
-        // Arrange
         var quote = await SeedQuoteAsync("owner-a");
 
         var create = await Client.PostAsJsonAsync(
@@ -24,10 +23,8 @@ public class CollectionEndpointTests : IntegrationTestBase
         var add = await Client.PostAsJsonAsync(itemsUrl, new AddCollectionItemRequest(quote.Id));
         add.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        // Act: add the same quote a second time.
         var duplicate = await Client.PostAsJsonAsync(itemsUrl, new AddCollectionItemRequest(quote.Id));
 
-        // Assert: domain rule surfaces as a ValidationProblem.
         duplicate.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var problem = await duplicate.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem!.Errors["quoteId"].Should().Equal("This quote already exists in the collection.");
@@ -46,7 +43,6 @@ public class CollectionEndpointTests : IntegrationTestBase
     [Fact]
     public async Task GetById_ReturnsQuotesInTheOrderTheyWereAdded()
     {
-        // Arrange
         var first = await SeedQuoteAsync("owner-a", author: "Seneca");
         var second = await SeedQuoteAsync("owner-a", author: "Epictetus");
         var third = await SeedQuoteAsync("owner-a", author: "Marcus Aurelius");
@@ -62,11 +58,9 @@ public class CollectionEndpointTests : IntegrationTestBase
                 .StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
-        // Act
         var details = await Client.GetFromJsonAsync<CollectionDetailsResponse>(
             $"/api/collections/{collection.Id}");
 
-        // Assert
         details!.Name.Should().Be("Stoics");
         details.Quotes.Select(q => q.Author)
             .Should().Equal("Epictetus", "Marcus Aurelius", "Seneca");

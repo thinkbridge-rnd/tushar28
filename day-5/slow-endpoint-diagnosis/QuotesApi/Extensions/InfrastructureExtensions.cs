@@ -11,8 +11,6 @@ public static class InfrastructureExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // "Sqlite" (default) or "SqlServer". Each provider has its own
-        // connection string and its own migrations.
         var provider = configuration["Database:Provider"] ?? DatabaseProviders.Sqlite;
 
         if (provider.Equals(DatabaseProviders.SqlServer, StringComparison.OrdinalIgnoreCase))
@@ -25,8 +23,6 @@ public static class InfrastructureExtensions
                     "ConnectionStrings:SqlServer is missing.");
             }
 
-            // The app keeps resolving AppDbContext; SQL Server just uses the
-            // subclass that owns the SQL Server migrations.
             services.AddDbContext<AppDbContext, SqlServerAppDbContext>(options =>
                 options.UseSqlServer(connectionString));
         }

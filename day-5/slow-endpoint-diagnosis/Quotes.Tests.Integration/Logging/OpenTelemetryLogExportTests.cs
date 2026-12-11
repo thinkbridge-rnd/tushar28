@@ -14,12 +14,7 @@ using QuotesApi.Middleware;
 
 namespace Quotes.Tests.Integration.Logging;
 
-/// <summary>
-/// Checks what OpenTelemetry's log pipeline receives, which is what the
-/// Azure Monitor exporter sends to Application Insights. Serilog only
-/// forwards events there because Program.cs passes writeToProviders: true;
-/// the log properties become customDimensions in the "traces" table.
-/// </summary>
+/// <summary>Serilog reaches OpenTelemetry only because Program.cs passes writeToProviders: true.</summary>
 public class OpenTelemetryLogExportTests : IntegrationTestBase
 {
     private readonly CollectingExporter _exporter = new();
@@ -71,8 +66,7 @@ public class OpenTelemetryLogExportTests : IntegrationTestBase
     [Fact]
     public async Task ForbiddenRequest_RequestSummaryLine_CarriesUserId()
     {
-        // No quotes.write scope: refused before the endpoint runs, so the
-        // request summary is the only line this request writes.
+        // Refused before the endpoint runs, so the request summary is the only line written.
         const string userId = "reader-without-scope";
         _client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", TestTokens.Create(userId, scope: null));
@@ -108,10 +102,7 @@ public class OpenTelemetryLogExportTests : IntegrationTestBase
         string? MessageTemplate,
         IReadOnlyDictionary<string, string?> Attributes);
 
-    /// <summary>
-    /// Copies each record when it is exported: the SDK reuses LogRecord
-    /// instances, so holding on to them would show later records' data.
-    /// </summary>
+    /// <summary>Copies each record because the SDK reuses LogRecord instances.</summary>
     private sealed class CollectingExporter : BaseExporter<LogRecord>
     {
         private readonly ConcurrentQueue<ExportedLog> _records = new();

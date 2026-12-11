@@ -11,8 +11,6 @@ public class AppDbContext : DbContext
     {
     }
 
-    // Lets provider-specific subclasses (SqlServerAppDbContext) pass
-    // their own options type while sharing this model.
     protected AppDbContext(DbContextOptions options)
         : base(options)
     {
@@ -92,11 +90,7 @@ public class AppDbContext : DbContext
                 item.WithOwner()
                     .HasForeignKey("CollectionId");
 
-                // QuoteId references an existing quote; it is never generated
-                // by the database. Without ValueGeneratedNever, EF treats the
-                // int key column as an identity: SQLite silently ignores that
-                // on a composite key, SQL Server makes it IDENTITY(1,1) and
-                // then rejects every insert with an explicit QuoteId.
+                // Otherwise SQL Server makes this key IDENTITY and rejects explicit QuoteIds.
                 item.Property(x => x.QuoteId)
                     .IsRequired()
                     .ValueGeneratedNever();

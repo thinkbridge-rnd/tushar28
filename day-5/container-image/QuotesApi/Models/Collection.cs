@@ -14,7 +14,6 @@ public class Collection
 
     public IReadOnlyCollection<CollectionItem> Items => _items.AsReadOnly();
 
-    // EF Core constructor
     private Collection()
     {
     }

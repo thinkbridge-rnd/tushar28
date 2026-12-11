@@ -9,8 +9,6 @@ public class CollectionTests
 
     private static Collection NewCollection() => new("Stoic favourites", OwnerId);
 
-    // ---- Construction -------------------------------------------------
-
     [Fact]
     public void Constructor_WhenInputIsValid_TrimsNameAndSetsOwner()
     {
@@ -74,8 +72,6 @@ public class CollectionTests
         act.Should().Throw<ArgumentException>()
             .WithMessage("Invalid owner ID.");
     }
-
-    // ---- AddItem ------------------------------------------------------
 
     [Fact]
     public void AddItem_WhenQuoteIsNew_AddsIt()
@@ -141,8 +137,6 @@ public class CollectionTests
             .WithMessage("A collection cannot contain more than 50 quotes.");
         collection.Items.Should().HaveCount(50);
     }
-
-    // ---- RemoveItem ---------------------------------------------------
 
     [Fact]
     public void RemoveItem_WhenQuoteIsInCollection_RemovesOnlyThatQuote()

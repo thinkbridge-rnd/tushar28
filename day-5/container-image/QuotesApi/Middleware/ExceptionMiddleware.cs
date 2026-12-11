@@ -52,8 +52,7 @@ public class ExceptionMiddleware
             context.Response.StatusCode =
                 StatusCodes.Status500InternalServerError;
 
-            // Pass the content type to WriteAsJsonAsync: setting
-            // Response.ContentType first is overwritten with application/json.
+            // Content type goes here: setting Response.ContentType first gets overwritten.
             await context.Response.WriteAsJsonAsync(
                 problemDetails,
                 options: null,

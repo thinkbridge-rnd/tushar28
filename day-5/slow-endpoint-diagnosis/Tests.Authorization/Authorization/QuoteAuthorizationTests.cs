@@ -18,14 +18,11 @@ public class QuoteAuthorizationTests
     [Fact]
     public async Task DeleteQuote_WhenUserIsNotOwner_Returns403Forbidden()
     {
-        // Arrange
         using var factory = new CustomWebApplicationFactory();
         using var client = factory.CreateClient();
 
-        // Act
         var response = await client.DeleteAsync("/api/quotes/100");
 
-        // Assert
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
@@ -58,7 +55,7 @@ public class QuoteAuthorizationTests
     [Fact]
     public async Task DeleteQuote_WhenTokenIsExpired_Returns401Unauthorized()
     {
-        // Arrange: Use real JWT authentication, not the fake test handler.
+        // Real JWT auth (not the fake handler) so the token's expiry is actually checked.
         using var factory = new CustomWebApplicationFactory(
             authenticate: false);
 
@@ -76,7 +73,6 @@ public class QuoteAuthorizationTests
             signingKey,
             SecurityAlgorithms.HmacSha256);
 
-        // Create a correctly signed but expired token.
         var expiredToken = new JwtSecurityToken(
             issuer: configuration["Jwt:Issuer"],
             audience: configuration["Jwt:Audience"],
@@ -90,10 +86,8 @@ public class QuoteAuthorizationTests
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", token);
 
-        // Act
         var response = await client.DeleteAsync("/api/quotes/100");
 
-        // Assert
         Assert.Equal(
             HttpStatusCode.Unauthorized,
             response.StatusCode);
@@ -103,7 +97,6 @@ public class QuoteAuthorizationTests
     [Fact]
     public async Task Refresh_WhenTokenIsRevoked_Returns401Unauthorized()
     {
-        // Arrange
         using var factory = new CustomWebApplicationFactory(
             authenticate: false);
 
@@ -141,12 +134,10 @@ public class QuoteAuthorizationTests
             await context.SaveChangesAsync();
         }
 
-        // Act
         var response = await client.PostAsJsonAsync(
      "/api/auth/refresh",
      new { refresh_token = rawRefreshToken });
 
-        // Assert
         Assert.Equal(
             HttpStatusCode.Unauthorized,
             response.StatusCode);
