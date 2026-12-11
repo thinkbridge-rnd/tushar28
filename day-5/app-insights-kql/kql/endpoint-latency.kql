@@ -1,0 +1,6 @@
+// Day 5: request count, p50 and p99 per endpoint over the last 30 minutes.
+// Run in the Application Insights resource -> Logs.
+requests
+| where timestamp > ago(30m)
+| summarize count(), p50=percentile(duration, 50), p99=percentile(duration, 99) by name
+| order by p99 desc

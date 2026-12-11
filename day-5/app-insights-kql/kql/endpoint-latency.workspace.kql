@@ -1,0 +1,4 @@
+AppRequests
+| where TimeGenerated > ago(lookback)
+| summarize count(), p50=percentile(DurationMs, 50), p99=percentile(DurationMs, 99) by name=Name
+| order by p99 desc

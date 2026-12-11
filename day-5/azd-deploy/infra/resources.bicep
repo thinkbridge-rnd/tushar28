@@ -25,6 +25,32 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
+// Workspace-based App Insights: its telemetry is stored in the Log Analytics workspace above.
+resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: 'appi-${resourceToken}'
+  location: location
+  tags: tags
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logs.id
+  }
+}
+
+// The Day 5 KQL, saved as a function. In the workspace, App Insights `requests` is `AppRequests`.
+// Run it from the workspace's Logs tab: EndpointLatency() or EndpointLatency(2h)
+resource endpointLatencyFunction 'Microsoft.OperationalInsights/workspaces/savedSearches@2020-08-01' = {
+  parent: logs
+  name: 'endpoint-latency'
+  properties: {
+    category: 'QuotesApi'
+    displayName: 'Endpoint latency (count, p50, p99)'
+    functionAlias: 'EndpointLatency'
+    functionParameters: 'lookback:timespan = 30m'
+    query: loadTextContent('../../app-insights-kql/kql/endpoint-latency.workspace.kql')
+  }
+}
+
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
   name: 'cr${resourceToken}'
   location: location
@@ -104,6 +130,10 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
           name: 'jwt-signing-key'
           value: jwtSigningKey
         }
+        {
+          name: 'appinsights-connection-string'
+          value: appInsights.properties.ConnectionString
+        }
       ]
     }
     template: {
@@ -121,6 +151,10 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'ConnectionStrings__DefaultConnection', value: 'Data Source=/tmp/quotes.db' }
             // No OTLP collector runs in Azure.
             { name: 'Telemetry__ExportToOtlp', value: 'false' }
+            // Program.cs calls UseAzureMonitor() only when AzureMonitor:ConnectionString is set.
+            { name: 'AzureMonitor__ConnectionString', secretRef: 'appinsights-connection-string' }
+            // The standard variable name, set as well for tools that look for it.
+            { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
           ]
         }
       ]
@@ -139,6 +173,8 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
   dependsOn: [ acrPull ]
 }
 
+output appInsightsName string = appInsights.name
+output logAnalyticsWorkspaceName string = logs.name
 output registryLoginServer string = registry.properties.loginServer
 output environmentName string = containerAppsEnvironment.name
 output apiName string = api.name

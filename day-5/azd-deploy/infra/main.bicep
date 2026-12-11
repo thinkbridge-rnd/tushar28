@@ -42,3 +42,6 @@ output AZURE_CONTAINER_REGISTRY_ENDPOINT string = resources.outputs.registryLogi
 output AZURE_CONTAINER_APPS_ENVIRONMENT_NAME string = resources.outputs.environmentName
 output SERVICE_API_NAME string = resources.outputs.apiName
 output SERVICE_API_URI string = resources.outputs.apiUri
+output AZURE_RESOURCE_GROUP string = rg.name
+output APPLICATIONINSIGHTS_NAME string = resources.outputs.appInsightsName
+output AZURE_LOG_ANALYTICS_WORKSPACE_NAME string = resources.outputs.logAnalyticsWorkspaceName

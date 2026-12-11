@@ -18,6 +18,7 @@ services:
 The infrastructure is in [infra/main.bicep](infra/main.bicep) and [infra/resources.bicep](infra/resources.bicep):
 
 - Log Analytics workspace
+- Application Insights, stored in that workspace, plus the saved KQL function `EndpointLatency` (see [app-insights-kql](../app-insights-kql/README.md))
 - Azure Container Registry (Basic)
 - managed identity with AcrPull, so the app pulls images without a password
 - Container Apps environment
@@ -27,6 +28,7 @@ The infrastructure is in [infra/main.bicep](infra/main.bicep) and [infra/resourc
   - `Jwt__SigningKey` stored as a secret
   - SQLite in `/tmp`
   - OTLP export off
+  - App Insights connection string stored as a secret and passed as `AzureMonitor__ConnectionString`
 
 ## azd up output
 
