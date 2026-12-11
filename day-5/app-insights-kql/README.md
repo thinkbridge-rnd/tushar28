@@ -30,6 +30,10 @@ Serilog's request log, the same span App Insights stores. Data and query:
 
 ![KQL result in Azure Data Explorer](docs/kql-result-local.png)
 
+The same result as a chart. Every p99 bar towers over its p50:
+
+![KQL result as a chart](docs/kql-result-local-chart.png)
+
 | name | count_ | p50 (ms) | p99 (ms) |
 |---|---:|---:|---:|
 | `GET /api/quotes/{id:int}` | 20 | 1.8 | 534.6 |
