@@ -189,25 +189,34 @@ public static class CollectionEndpointExtensions
             activity?.SetTag("collection.id", collection.Id);
             activity?.SetTag("collection.item_count", collection.Items.Count);
 
-            var quotes = new List<CollectionQuoteResponse>();
+            // All the quotes in one query, not one query per item (N+1):
+            // a database round trip costs far more than matching 50 rows
+            // in memory.
+            var quoteIds = collection.Items
+                .Select(x => x.QuoteId)
+                .ToList();
 
-            foreach (var item in collection.Items.OrderBy(x => x.AddedAt))
-            {
-                var quote = await quoteRepository.GetByIdAsync(
-                    item.QuoteId,
+            var quotesById = (await quoteRepository.GetByIdsAsync(
+                    quoteIds,
                     cancellationToken
-                );
+                ))
+                .ToDictionary(x => x.Id);
 
-                if (quote is null)
-                    continue;
+            var quotes = collection.Items
+                .OrderBy(x => x.AddedAt)
+                .Where(item => quotesById.ContainsKey(item.QuoteId))
+                .Select(item =>
+                {
+                    var quote = quotesById[item.QuoteId];
 
-                quotes.Add(new CollectionQuoteResponse(
-                    quote.Id,
-                    quote.Author,
-                    quote.Text,
-                    item.AddedAt
-                ));
-            }
+                    return new CollectionQuoteResponse(
+                        quote.Id,
+                        quote.Author,
+                        quote.Text,
+                        item.AddedAt
+                    );
+                })
+                .ToList();
 
             return Results.Ok(new CollectionDetailsResponse(
                 collection.Id,

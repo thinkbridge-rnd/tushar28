@@ -37,6 +37,17 @@ public class QuoteRepository : IQuoteRepository
             .FirstOrDefaultAsync(q => q.Id == id, cancellationToken);
     }
 
+    public async Task<List<Quote>> GetByIdsAsync(
+        IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken)
+    {
+        // One round trip: WHERE "Id" IN (...), however many ids there are.
+        return await _context.Quotes
+            .AsNoTracking()
+            .Where(q => ids.Contains(q.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Quote> CreateAsync(
         Quote quote,
         CancellationToken cancellationToken)

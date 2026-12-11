@@ -99,6 +99,14 @@ public class FakeQuoteRepository : IQuoteRepository
             id == _quote.Id ? _quote : null);
     }
 
+    public Task<List<Quote>> GetByIdsAsync(
+        IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken)
+    {
+        return Task.FromResult(
+            ids.Contains(_quote.Id) ? new List<Quote> { _quote } : []);
+    }
+
     public Task<Quote> CreateAsync(
         Quote quote,
         CancellationToken cancellationToken)
