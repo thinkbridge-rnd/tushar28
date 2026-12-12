@@ -21,8 +21,10 @@ if (-not $AppName -or -not $ResourceGroup) { throw 'Could not read the App Insig
 az extension add -n application-insights --upgrade -y --only-show-errors | Out-Null
 
 $root  = Split-Path $PSScriptRoot -Parent
-$query = ([IO.File]::ReadAllText((Join-Path $root 'kql\endpoint-latency.kql')) -split "`n" |
-    Where-Object { $_ -notmatch '^\s*//' }) -join "`n"
+# One line: az is a .cmd on Windows, and batch files cut an argument at its first newline.
+$query = ([IO.File]::ReadAllText((Join-Path $root 'kql\endpoint-latency.kql')) -split "`r?`n" |
+    ForEach-Object { $_.Trim() } |
+    Where-Object { $_ -and $_ -notmatch '^//' }) -join ' '
 
 Write-Host "Querying $AppName in $ResourceGroup ..." -ForegroundColor Cyan
 $json = az monitor app-insights query --app $AppName -g $ResourceGroup --analytics-query $query -o json
@@ -34,7 +36,8 @@ if ($table.rows.Count -eq 0) { throw 'No rows yet. Run generate-traffic.ps1, wai
 # Markdown table: name, count, p50, p99 (ms, 1 decimal place).
 $lines = @('| name | count_ | p50 (ms) | p99 (ms) |', '|---|---:|---:|---:|')
 foreach ($row in $table.rows) {
-    $lines += '| `{0}` | {1} | {2:N1} | {3:N1} |' -f $row[0], $row[1], [double] $row[2], [double] $row[3]
+    $name = [string] $row[0]; $count = [long] $row[1]; $p50 = [double] $row[2]; $p99 = [double] $row[3]
+    $lines += ('| `{0}` | {1} | {2:N1} | {3:N1} |' -f $name, $count, $p50, $p99)
 }
 $lines += ''
 $lines += "_Run $(Get-Date -Format 'yyyy-MM-dd HH:mm') local time against ``$AppName``._"

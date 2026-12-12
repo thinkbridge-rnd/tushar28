@@ -1,0 +1,517 @@
+[
+    {
+        "Id":  1,
+        "Area":  "Health",
+        "Name":  "Health check (first call, may be a cold start)",
+        "Method":  "GET",
+        "Path":  "/health",
+        "Auth":  "none",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  90,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  2,
+        "Area":  "Health",
+        "Name":  "Health check (warm)",
+        "Method":  "GET",
+        "Path":  "/health",
+        "Auth":  "none",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  10,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  3,
+        "Area":  "Health",
+        "Name":  "Unknown route returns 404",
+        "Method":  "GET",
+        "Path":  "/api/does-not-exist",
+        "Auth":  "none",
+        "Expected":  404,
+        "Actual":  404,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  4,
+        "Area":  "Auth",
+        "Name":  "Login without email/password is rejected",
+        "Method":  "POST",
+        "Path":  "/api/auth/login",
+        "Auth":  "none",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  19,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  5,
+        "Area":  "Auth",
+        "Name":  "Login with unknown user is rejected",
+        "Method":  "POST",
+        "Path":  "/api/auth/login",
+        "Auth":  "none",
+        "Expected":  401,
+        "Actual":  401,
+        "Ms":  19,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  6,
+        "Area":  "Auth",
+        "Name":  "Malformed JSON gives 400, not 500",
+        "Method":  "POST",
+        "Path":  "/api/auth/login",
+        "Auth":  "none",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  18,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  7,
+        "Area":  "Auth",
+        "Name":  "Refresh without token is rejected",
+        "Method":  "POST",
+        "Path":  "/api/auth/refresh",
+        "Auth":  "none",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  18,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  8,
+        "Area":  "Auth",
+        "Name":  "Refresh with unknown token is rejected",
+        "Method":  "POST",
+        "Path":  "/api/auth/refresh",
+        "Auth":  "none",
+        "Expected":  401,
+        "Actual":  401,
+        "Ms":  31,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  9,
+        "Area":  "Quotes",
+        "Name":  "List quotes without a token",
+        "Method":  "GET",
+        "Path":  "/api/quotes",
+        "Auth":  "none",
+        "Expected":  401,
+        "Actual":  401,
+        "Ms":  10,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  10,
+        "Area":  "Quotes",
+        "Name":  "List quotes with a malformed token",
+        "Method":  "GET",
+        "Path":  "/api/quotes",
+        "Auth":  "garbage",
+        "Expected":  401,
+        "Actual":  401,
+        "Ms":  10,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  11,
+        "Area":  "Quotes",
+        "Name":  "List quotes with custom JWT",
+        "Method":  "GET",
+        "Path":  "/api/quotes",
+        "Auth":  "custom",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  12,
+        "Area":  "Quotes",
+        "Name":  "List quotes with Entra token",
+        "Method":  "GET",
+        "Path":  "/api/quotes",
+        "Auth":  "entra",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  14,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  13,
+        "Area":  "Quotes",
+        "Name":  "Page size 0 fails validation",
+        "Method":  "GET",
+        "Path":  "/api/quotes?size=0",
+        "Auth":  "entra",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  11,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  14,
+        "Area":  "Quotes",
+        "Name":  "Page size 101 fails validation",
+        "Method":  "GET",
+        "Path":  "/api/quotes?size=101",
+        "Auth":  "entra",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  11,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  15,
+        "Area":  "Quotes",
+        "Name":  "Create quote without a token",
+        "Method":  "POST",
+        "Path":  "/api/quotes",
+        "Auth":  "none",
+        "Expected":  401,
+        "Actual":  401,
+        "Ms":  11,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  16,
+        "Area":  "Quotes",
+        "Name":  "Create quote with custom JWT (no quotes.write scope)",
+        "Method":  "POST",
+        "Path":  "/api/quotes",
+        "Auth":  "custom",
+        "Expected":  403,
+        "Actual":  403,
+        "Ms":  45,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  17,
+        "Area":  "Quotes",
+        "Name":  "Create quote with empty fields fails validation",
+        "Method":  "POST",
+        "Path":  "/api/quotes",
+        "Auth":  "entra",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  55,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  18,
+        "Area":  "Quotes",
+        "Name":  "Create quote with Entra token",
+        "Method":  "POST",
+        "Path":  "/api/quotes",
+        "Auth":  "entra",
+        "Expected":  201,
+        "Actual":  201,
+        "Ms":  68,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  19,
+        "Area":  "Quotes",
+        "Name":  "Read the created quote back (anonymous)",
+        "Method":  "GET",
+        "Path":  "/api/quotes/2",
+        "Auth":  "none",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  20,
+        "Area":  "Quotes",
+        "Name":  "Created quote appears in the list",
+        "Method":  "GET",
+        "Path":  "/api/quotes?page=1\u0026size=100",
+        "Auth":  "entra",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  21,
+        "Area":  "Quotes",
+        "Name":  "Quote id 0 fails validation",
+        "Method":  "GET",
+        "Path":  "/api/quotes/0",
+        "Auth":  "none",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  22,
+        "Area":  "Quotes",
+        "Name":  "Unknown quote id returns 404",
+        "Method":  "GET",
+        "Path":  "/api/quotes/999999",
+        "Auth":  "none",
+        "Expected":  404,
+        "Actual":  404,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  23,
+        "Area":  "Collections",
+        "Name":  "Create collection with empty name fails validation",
+        "Method":  "POST",
+        "Path":  "/api/collections",
+        "Auth":  "none",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  20,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  24,
+        "Area":  "Collections",
+        "Name":  "Create collection (no token needed)",
+        "Method":  "POST",
+        "Path":  "/api/collections",
+        "Auth":  "none",
+        "Expected":  201,
+        "Actual":  201,
+        "Ms":  22,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  25,
+        "Area":  "Collections",
+        "Name":  "Add the created quote to the collection",
+        "Method":  "POST",
+        "Path":  "/api/collections/2/items",
+        "Auth":  "none",
+        "Expected":  204,
+        "Actual":  204,
+        "Ms":  22,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  26,
+        "Area":  "Collections",
+        "Name":  "Adding the same quote twice is rejected",
+        "Method":  "POST",
+        "Path":  "/api/collections/2/items",
+        "Auth":  "none",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  68,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  27,
+        "Area":  "Collections",
+        "Name":  "Adding an unknown quote returns 404",
+        "Method":  "POST",
+        "Path":  "/api/collections/2/items",
+        "Auth":  "none",
+        "Expected":  404,
+        "Actual":  404,
+        "Ms":  19,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  28,
+        "Area":  "Collections",
+        "Name":  "Collection details include the quote text",
+        "Method":  "GET",
+        "Path":  "/api/collections/2",
+        "Auth":  "none",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  19,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  29,
+        "Area":  "Collections",
+        "Name":  "Collection appears in the list",
+        "Method":  "GET",
+        "Path":  "/api/collections",
+        "Auth":  "none",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  30,
+        "Area":  "Collections",
+        "Name":  "Remove the quote from the collection",
+        "Method":  "DELETE",
+        "Path":  "/api/collections/2/items/2",
+        "Auth":  "none",
+        "Expected":  204,
+        "Actual":  204,
+        "Ms":  16,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  31,
+        "Area":  "Collections",
+        "Name":  "Collection is empty after removal",
+        "Method":  "GET",
+        "Path":  "/api/collections/2",
+        "Auth":  "none",
+        "Expected":  200,
+        "Actual":  200,
+        "Ms":  11,
+        "Passed":  true,
+        "Problem":  {
+
+                    }
+    },
+    {
+        "Id":  32,
+        "Area":  "Collections",
+        "Name":  "Removing it again is rejected",
+        "Method":  "DELETE",
+        "Path":  "/api/collections/2/items/2",
+        "Auth":  "none",
+        "Expected":  400,
+        "Actual":  400,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  33,
+        "Area":  "Collections",
+        "Name":  "Unknown collection returns 404",
+        "Method":  "GET",
+        "Path":  "/api/collections/999999",
+        "Auth":  "none",
+        "Expected":  404,
+        "Actual":  404,
+        "Ms":  35,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  34,
+        "Area":  "Quotes",
+        "Name":  "Delete quote with custom JWT (no scope)",
+        "Method":  "DELETE",
+        "Path":  "/api/quotes/2",
+        "Auth":  "custom",
+        "Expected":  403,
+        "Actual":  403,
+        "Ms":  22,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  35,
+        "Area":  "Quotes",
+        "Name":  "Delete own quote with Entra token",
+        "Method":  "DELETE",
+        "Path":  "/api/quotes/2",
+        "Auth":  "entra",
+        "Expected":  204,
+        "Actual":  204,
+        "Ms":  75,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  36,
+        "Area":  "Quotes",
+        "Name":  "Deleted quote is gone",
+        "Method":  "GET",
+        "Path":  "/api/quotes/2",
+        "Auth":  "none",
+        "Expected":  404,
+        "Actual":  404,
+        "Ms":  12,
+        "Passed":  true,
+        "Problem":  null
+    },
+    {
+        "Id":  37,
+        "Area":  "Quotes",
+        "Name":  "Deleting it again returns 403, not 404",
+        "Method":  "DELETE",
+        "Path":  "/api/quotes/2",
+        "Auth":  "entra",
+        "Expected":  403,
+        "Actual":  403,
+        "Ms":  74,
+        "Passed":  true,
+        "Problem":  null
+    }
+]

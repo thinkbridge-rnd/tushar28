@@ -1,11 +1,30 @@
-# Day 5 — Polly resilience on HTTP calls
+# Day 5 — Add Polly resilience to HTTP calls
+
+**Exercise:** paste your HttpClient, your resilience handler config, and a test
+that forces a transient failure and shows the retry logs.
+
+| Deliverable | Where |
+| --- | --- |
+| HttpClient | [1. HttpClient](#1-httpclient) |
+| Resilience handler config | [2. Resilience handler config](#2-resilience-handler-config) |
+| Test forcing a transient failure, with retry logs | [3. Test: force a transient failure](#3-test-force-a-transient-failure) |
 
 QuotesApi makes one outbound HTTP call. To validate an Entra ID token, JwtBearer
 downloads Entra's OIDC metadata and signing keys from `login.microsoftonline.com`.
 That call now goes through a named HttpClient, `entra-id`, with a resilience
 handler from `Microsoft.Extensions.Http.Resilience`, which is built on Polly.
 
-## HttpClient
+## Result at a glance
+
+| Forced failure | What happens | Logged |
+| --- | --- | --- |
+| Entra returns 503 twice, then 200 | Retried, the token is accepted, the API answers **200** | 2 `WRN` retry lines |
+| Entra stays down (always 503) | 3 retries, then the API answers **401**, not 500 | 3 `WRN` retry lines per fetch |
+| Circuit breaker, timeouts, 404 | Each one checked on its own in unit tests | `WRN` / `ERR` lines |
+
+Resilience tests: 2 integration + 7 unit, all passing.
+
+## 1. HttpClient
 
 Package (`QuotesApi/QuotesApi.csproj`):
 
@@ -30,7 +49,7 @@ public static IHttpClientBuilder AddEntraIdHttpClient(
         http.Timeout = Timeout.InfiniteTimeSpan;
     });
 
-    client.AddDefaultResilienceHandler();
+    client.AddDefaultResilienceHandler();   // this project's own extension, section 2
 
     return client;
 }
@@ -50,10 +69,13 @@ builder.Services
             ResilientHttpClientExtensions.EntraIdClient));
 ```
 
-## Resilience handler
+## 2. Resilience handler config
 
 From [`Extensions/ResilientHttpClientExtensions.cs`](QuotesApi/Extensions/ResilientHttpClientExtensions.cs).
-The default values are added here as comments, and the half-open and closed
+`AddDefaultResilienceHandler` is this project's own extension method. It is not the
+library's `AddStandardResilienceHandler`, because it adds a log line to every
+retry, timeout and circuit change. The default values are added here as
+comments, and the half-open and closed
 handlers are shortened to one line each:
 
 ```csharp
@@ -171,8 +193,7 @@ You can override them under the `HttpResilience` section of the configuration.
   - For a request with an Entra token, JwtBearer cannot get the signing keys.
     It logs the error and the API answers **401**, not 500, and does not accept
     the token unchecked.
-
-## Test: force a transient failure
+## 3. Test: force a transient failure
 
 ### End to end (integration)
 

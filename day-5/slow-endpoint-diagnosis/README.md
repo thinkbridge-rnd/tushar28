@@ -1,22 +1,48 @@
-# Day 5 — Diagnose a slow endpoint using traces
+# Day 5 — Diagnose a slow endpoint using your traces
 
-Builds on [configuration-options](../../day-4/configuration-options/README.md),
+**Exercise:** paste the before/after trace screenshots, your diagnosis note,
+and the fix commit.
+
+| Deliverable | Where |
+| --- | --- |
+| Before trace screenshot | [1. Before: N+1](#1-before-trace-n1) |
+| Diagnosis note | [2. Diagnosis note](#2-diagnosis-note) |
+| Fix commit | [3. Fix commit](#3-fix-commit-7f0b9fb) ([`7f0b9fb`](https://github.com/thinkbridge-rnd/tushar28/commit/7f0b9fb)) |
+| After trace screenshot | [4. After: one query](#4-after-trace-one-query) |
+
+This builds on [configuration-options](../../day-4/configuration-options/README.md),
 which already exports OpenTelemetry traces (see
-[opentelemetry-tracing](../../day-4/opentelemetry-tracing/README.md)).
-The point of the day: show that the traces are good enough to find and prove
-a real performance bug.
+[opentelemetry-tracing](../../day-4/opentelemetry-tracing/README.md)). The aim
+is to show that those traces are good enough to find and prove a real
+performance bug:
 
-1. **Introduce the bug** ([`8d8a4e3`](https://github.com/thinkbridge-rnd/tushar28/commit/8d8a4e3)):
+1. **Add the bug** ([`8d8a4e3`](https://github.com/thinkbridge-rnd/tushar28/commit/8d8a4e3)):
    a new `GET /api/collections/{id}` that returns a collection with the text
-   of every quote in it, loading each quote in its own query (N+1).
-2. **Find it in Jaeger**: the before trace below.
+   of every quote in it. It loads each quote in its own query (N+1).
+2. **Find it in Jaeger**: the before trace.
 3. **Fix it** ([`7f0b9fb`](https://github.com/thinkbridge-rnd/tushar28/commit/7f0b9fb)):
    load all the quotes in one query.
-4. **Confirm in Jaeger**: the after trace below.
+4. **Confirm it in Jaeger**: the after trace.
 
-## Before: N+1
+## Result at a glance
 
-`GET /api/collections/1` on the 50-quote demo collection: **67 ms, 53 spans**.
+Request: `GET /api/collections/1` on the 50-quote demo collection.
+
+|                           | Before | After |
+| ------------------------- | -----: | ----: |
+| Request duration          |  67 ms | 14 ms |
+| `load-collection-quotes`  |  61 ms |  5 ms |
+| EF Core queries           |     51 |     2 |
+| Spans in the trace        |     53 |     4 |
+
+Both traces are the 5th warm request after startup, against local SQLite.
+SQLite runs in-process, so each round trip is cheap. Against Azure SQL, each
+of the 50 round trips would add network latency (often 1–5 ms), so the gap
+would be much wider.
+
+## 1. Before trace: N+1
+
+Jaeger trace `5ca5533`: **66.8 ms, 53 spans**.
 
 ![Jaeger trace before the fix: 50 sequential EF Core queries under load-collection-quotes](docs/before-n-plus-1.png)
 
@@ -26,11 +52,15 @@ GET /api/collections/{id:int}     ASP.NET Core   66.8 ms
 └── load-collection-quotes        QuotesApi      61.2 ms   collection.item_count=50
     ├── main                      EF Core         0.3 ms   SELECT ... FROM "Quotes" WHERE "Id" = @id
     ├── main                      EF Core         0.3 ms   SELECT ... FROM "Quotes" WHERE "Id" = @id
-    │   ... 46 more, one after another ...
-    └── main                      EF Core         0.3 ms   SELECT ... FROM "Quotes" WHERE "Id" = @id
+    │   ... 47 more, one after another ...
+    └── main                      EF Core         0.5 ms   SELECT ... FROM "Quotes" WHERE "Id" = @id
 ```
 
-## Diagnosis note
+What gave it away was the staircase: the number of child spans equals
+`collection.item_count`, they all have the same `db.statement`, and each one
+starts after the previous one ends.
+
+## 2. Diagnosis note
 
 > This trace showed the slow span was `load-collection-quotes` (61 ms of the
 > request's 67 ms) because it ran 50 sequential EF Core queries,
@@ -42,16 +72,11 @@ GET /api/collections/{id:int}     ASP.NET Core   66.8 ms
 > matching them to the items in memory. That makes 2 queries per request,
 > whatever the collection size.
 
-What gave it away in the trace: the staircase. A child span count equal to
-`collection.item_count`, all with the same `db.statement`, and no gaps
-between them.
+## 3. Fix commit: [`7f0b9fb`](https://github.com/thinkbridge-rnd/tushar28/commit/7f0b9fb)
 
-## The fix
-
-Commit [`7f0b9fb`](https://github.com/thinkbridge-rnd/tushar28/commit/7f0b9fb):
 *Fix N+1 in GET /api/collections/{id}: load quotes in one query*
 
-`QuotesApi/Repositories/QuoteRepository.cs`: new method
+`QuotesApi/Repositories/QuoteRepository.cs` gets a new method:
 
 ```csharp
 public async Task<List<Quote>> GetByIdsAsync(
@@ -66,7 +91,7 @@ public async Task<List<Quote>> GetByIdsAsync(
 }
 ```
 
-`QuotesApi/Extensions/CollectionEndpointExtensions.cs`
+`QuotesApi/Extensions/CollectionEndpointExtensions.cs` uses it:
 
 ```diff
 -            var quotes = new List<CollectionQuoteResponse>();
@@ -107,32 +132,8 @@ public async Task<List<Quote>> GetByIdsAsync(
 +                .ToList();
 ```
 
-The response is unchanged: same quotes, same order (the order they were added).
-
-## After: one query
-
-Same request, same collection: **14 ms, 4 spans**.
-
-![Jaeger trace after the fix: one EF Core query under load-collection-quotes](docs/after-single-query.png)
-
-```
-GET /api/collections/{id:int}     ASP.NET Core   14.4 ms
-├── main                          EF Core         1.3 ms   SELECT Collections + CollectionItems
-└── load-collection-quotes        QuotesApi       5.2 ms   collection.item_count=50
-    └── main                      EF Core         2.5 ms   SELECT ... FROM "Quotes" WHERE "Id" IN (@ids1, ..., @ids50)
-```
-
-|                           | Before | After |
-| ------------------------- | -----: | ----: |
-| Request duration          |  67 ms | 14 ms |
-| `load-collection-quotes`  |  61 ms |  5 ms |
-| EF Core queries           |     51 |     2 |
-| Spans in the trace        |     53 |     4 |
-
-Both are the 5th warm request after startup, against local SQLite. SQLite
-runs in-process, so a round trip is cheap. Against Azure SQL, each of the 50
-round trips would add network latency (often 1–5 ms), and the gap would be
-far wider.
+The response does not change: same quotes, in the same order (the order they
+were added).
 
 ### A test that keeps it fixed
 
@@ -144,6 +145,22 @@ it finds 20 and fails.
 The test counts only direct children. Each test host running in parallel has
 its own EF Core instrumentation, and each one records the same query again,
 nested under the first span. A total count would change from run to run.
+
+## 4. After trace: one query
+
+Same request, same collection. Jaeger trace `b1ecff4`: **14.4 ms, 4 spans**.
+
+![Jaeger trace after the fix: one EF Core query under load-collection-quotes](docs/after-single-query.png)
+
+```
+GET /api/collections/{id:int}     ASP.NET Core   14.4 ms
+├── main                          EF Core         1.3 ms   SELECT Collections + CollectionItems
+└── load-collection-quotes        QuotesApi       5.2 ms   collection.item_count=50
+    └── main                      EF Core         2.5 ms   SELECT ... FROM "Quotes" WHERE "Id" IN (@ids1, ..., @ids50)
+```
+
+The 50-step staircase is now a single span, and `load-collection-quotes`
+drops from 61 ms to 5 ms.
 
 ## Bonus: KQL to find similar slow endpoints in App Insights
 

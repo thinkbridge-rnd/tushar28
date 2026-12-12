@@ -96,11 +96,15 @@ resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2024-03-01'
 }
 
 // On re-provision, keep the image azd last deployed instead of resetting to the placeholder.
-resource existingApi 'Microsoft.App/containerApps@2024-03-01' existing = if (apiExists) {
-  name: apiName
+module existingApi 'fetch-container-image.bicep' = {
+  name: 'api-fetch-image'
+  params: {
+    exists: apiExists
+    name: apiName
+  }
 }
 
-var apiImage = apiExists ? existingApi!.properties.template.containers[0].image : placeholderImage
+var apiImage = apiExists ? existingApi.outputs.containers[0].image : placeholderImage
 
 resource api 'Microsoft.App/containerApps@2024-03-01' = {
   name: apiName
@@ -155,6 +159,10 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AzureMonitor__ConnectionString', secretRef: 'appinsights-connection-string' }
             // The standard variable name, set as well for tools that look for it.
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
+            // The Azure Monitor distro rate-limits to 5 traces/s by default, which dropped most
+            // of a traffic burst. Keep 100% of requests so KQL counts are exact at this volume.
+            { name: 'OTEL_TRACES_SAMPLER', value: 'microsoft.fixed_percentage' }
+            { name: 'OTEL_TRACES_SAMPLER_ARG', value: '1.0' }
           ]
         }
       ]

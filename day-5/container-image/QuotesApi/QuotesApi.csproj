@@ -9,9 +9,15 @@
 
   <!-- Container image built by `dotnet publish /t:PublishContainer` (no Dockerfile). -->
   <PropertyGroup>
-    <ContainerImageName>quotes-api</ContainerImageName>
+    <ContainerRepository>quotes-api</ContainerRepository>
     <ContainerImageTag>0.1.0</ContainerImageTag>
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-alpine</ContainerBaseImage>
+  </PropertyGroup>
+
+  <!-- azd publishes with `-r linux-x64` (glibc). Native SQLite built for glibc segfaults
+       on Alpine (musl), so that build uses the Debian-based image instead. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
   </PropertyGroup>
 
   <ItemGroup>
