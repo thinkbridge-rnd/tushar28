@@ -1,0 +1,62 @@
+name: Day 1 - OrderManagement
+
+# Runs only when the Day 1 OrderManagement refactor (or this workflow) changes.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "day-1/OrderManagement/**"
+      - ".github/workflows/day1-order-management.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "day-1/OrderManagement/**"
+      - ".github/workflows/day1-order-management.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: day1-order-management-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  TEST_PROJECT: day-1/OrderManagement/OrderManagement.Tests/OrderManagement.Tests.csproj
+
+jobs:
+  test:
+    name: Build & test (3 unit + 1 integration)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore
+        run: dotnet restore "$TEST_PROJECT"
+
+      - name: Build
+        run: dotnet build "$TEST_PROJECT" --no-restore
+
+      - name: Test
+        run: >
+          dotnet test "$TEST_PROJECT" --no-build
+          --logger "trx;LogFileName=order-management.trx"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: day1-order-management-test-results
+          path: TestResults/*.trx
+          if-no-files-found: warn
