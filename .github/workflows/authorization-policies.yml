@@ -1,0 +1,77 @@
+name: Authorization Policies
+
+# Runs only when the Day 3 authorization assignment (day-3/entra-id-authentication)
+# or this workflow changes.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "day-3/entra-id-authentication/**"
+      - ".github/workflows/authorization-policies.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "day-3/entra-id-authentication/**"
+      - ".github/workflows/authorization-policies.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: authorization-policies-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PROJECT_DIR: day-3/entra-id-authentication
+
+jobs:
+  test:
+    name: Build & test
+    runs-on: ubuntu-latest   # has Docker, needed by the Testcontainers SQL Server tests
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The assignment's tests: 403 for both policies, plus 401 and success cases.
+      - name: Authorization tests
+        run: >
+          dotnet test "$PROJECT_DIR/Tests.Authorization/Tests.Authorization.csproj"
+          --logger "trx;LogFileName=authorization.trx"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+
+      # The rest of the Day 3 API's tests, which the main CI no longer runs.
+      - name: Unit tests
+        run: >
+          dotnet test "$PROJECT_DIR/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj"
+          --logger "trx;LogFileName=unit.trx"
+          --results-directory TestResults
+
+      - name: Integration tests
+        run: >
+          dotnet test "$PROJECT_DIR/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj"
+          --logger "trx;LogFileName=integration.trx"
+          --results-directory TestResults
+
+      - name: SQL Server integration tests
+        run: >
+          dotnet test "$PROJECT_DIR/Quotes.Tests.Integration.SqlServer/Quotes.Tests.Integration.SqlServer.csproj"
+          --logger "trx;LogFileName=integration-sqlserver.trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: authorization-policies-test-results
+          path: TestResults/*.trx
+          if-no-files-found: warn
