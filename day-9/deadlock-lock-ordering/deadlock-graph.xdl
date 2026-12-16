@@ -1,0 +1,59 @@
+<deadlock>
+  <victim-list>
+    <victimProcess id="process2110e39a408" />
+  </victim-list>
+  <process-list>
+    <process id="process2110e39a408" taskpriority="0" logused="276" waitresource="XACT: 6:44270:0 KEY: 6:72057594055426048 (8194443284a0)" waittime="3556" ownerId="72632" transactionname="user_transaction" lasttranstarted="2026-12-16T04:39:14.680" XDES="0x21100adc480" lockMode="S" schedulerid="1" kpid="268716" status="suspended" spid="55" sbid="0" ecid="0" priority="0" trancount="2" lastbatchstarted="2026-12-16T04:39:16.707" lastbatchcompleted="2026-12-16T04:39:14.680" lastattention="1900-01-01T00:00:00.680" clientapp="day9-deadlock" hostname="redacted" hostpid="redacted" loginname="redacted" isolationlevel="read committed (2)" xactid="72632" currentdb="6" currentdbname="IndexPerformanceDb" lockTimeout="4294967295" clientoption1="671088672" clientoption2="128056">
+      <executionStack>
+        <frame procname="unknown" queryhash="0x4f406636f9511a6b" queryplanhash="0x65b7cfceeec2015b" line="5" stmtstart="38" stmtend="194" sqlhandle="0x02000000b2d5f910daa8b12b17d216786858174f7c6f77e40000000000000000000000000000000000000000">
+unknown    </frame>
+        <frame procname="unknown" queryhash="0x4f406636f9511a6b" queryplanhash="0x65b7cfceeec2015b" line="5" stmtstart="446" stmtend="606" sqlhandle="0x020000001e178115ef6209b8b65bafb68506578479cd37880000000000000000000000000000000000000000">
+unknown    </frame>
+      </executionStack>
+      <inputbuf>
+
+-- Step 4 (B): credit account 1 (waits: A holds account 1, so a cycle)
+-- Within about 5 seconds SQL Server's deadlock monitor kills one session
+-- with error 1205 and rolls its transaction back. The other one carries on.
+UPDATE [deadlock].[Accounts] SET [Balance] = [Balance] + 50 WHERE [AccountId] = 1;
+   </inputbuf>
+    </process>
+    <process id="process2110e396c08" taskpriority="0" logused="380" waitresource="XACT: 6:44271:0 KEY: 6:72057594055426048 (61a06abd401c)" waittime="5563" ownerId="72616" transactionname="user_transaction" lasttranstarted="2026-12-16T04:39:14.623" XDES="0x21100ac8480" lockMode="S" schedulerid="2" kpid="297552" status="suspended" spid="53" sbid="0" ecid="0" priority="0" trancount="2" lastbatchstarted="2026-12-16T04:39:14.697" lastbatchcompleted="2026-12-16T04:39:14.630" lastattention="1900-01-01T00:00:00.630" clientapp="day9-deadlock" hostname="redacted" hostpid="redacted" loginname="redacted" isolationlevel="read committed (2)" xactid="72616" currentdb="6" currentdbname="IndexPerformanceDb" lockTimeout="4294967295" clientoption1="671088672" clientoption2="128056">
+      <executionStack>
+        <frame procname="unknown" queryhash="0x4f406636f9511a6b" queryplanhash="0x65b7cfceeec2015b" line="3" stmtstart="38" stmtend="194" sqlhandle="0x02000000b2d5f910daa8b12b17d216786858174f7c6f77e40000000000000000000000000000000000000000">
+unknown    </frame>
+        <frame procname="unknown" queryhash="0x4f406636f9511a6b" queryplanhash="0x65b7cfceeec2015b" line="3" stmtstart="120" stmtend="282" sqlhandle="0x020000001e52180bffc29e555f9e63852b8ba79a761f1e340000000000000000000000000000000000000000">
+unknown    </frame>
+      </executionStack>
+      <inputbuf>
+
+-- Step 3 (A): credit account 2 (waits: B holds account 2)
+UPDATE [deadlock].[Accounts] SET [Balance] = [Balance] + 100 WHERE [AccountId] = 2;
+   </inputbuf>
+    </process>
+  </process-list>
+  <resource-list>
+    <xactlock xdesIdLow="44270" xdesIdHigh="0" dbid="6" id="lock21112138480" mode="X">
+      <UnderlyingResource>
+        <keylock hobtid="72057594055426048" dbid="6" objectname="ba8eee64-7616-429f-9d9d-a0a0fc869648.deadlock.Accounts" indexname="PK_DeadlockAccounts" />
+      </UnderlyingResource>
+      <owner-list>
+        <owner id="process2110e396c08" mode="X" />
+      </owner-list>
+      <waiter-list>
+        <waiter id="process2110e39a408" mode="S" requestType="wait" />
+      </waiter-list>
+    </xactlock>
+    <xactlock xdesIdLow="44271" xdesIdHigh="0" dbid="6" id="lock2111212fa00" mode="X">
+      <UnderlyingResource>
+        <keylock hobtid="72057594055426048" dbid="6" objectname="ba8eee64-7616-429f-9d9d-a0a0fc869648.deadlock.Accounts" indexname="PK_DeadlockAccounts" />
+      </UnderlyingResource>
+      <owner-list>
+        <owner id="process2110e39a408" mode="X" />
+      </owner-list>
+      <waiter-list>
+        <waiter id="process2110e396c08" mode="S" requestType="wait" />
+      </waiter-list>
+    </xactlock>
+  </resource-list>
+</deadlock>
