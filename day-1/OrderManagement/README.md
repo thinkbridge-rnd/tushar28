@@ -1,6 +1,6 @@
 # Day 1 — Refactor a god-method controller
 
-[![Day 1 - OrderManagement](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day1-order-management.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day1-order-management.yml)
+[![Refactor God-Method Controller](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/refactor-god-method-controller.yml/badge.svg?branch=main)](https://github.com/thinkbridge-rnd/tushar28/actions/workflows/refactor-god-method-controller.yml)
 
 **Exercise:** have an AI generate a deliberately bad `OrderController.cs`, then
 write `REFACTOR_NOTES.md` with 10+ smells before changing anything. Refactor
@@ -17,7 +17,7 @@ content, and a CI badge or link showing the tests green.
 | Original `OrderController.cs` | [original/OrderController.cs](original/OrderController.cs) (470 lines, untouched) |
 | Refactor notes (20 smells) | [2. Refactor notes](#2-refactor-notes) ([REFACTOR_NOTES.md](REFACTOR_NOTES.md)) |
 | Tests (3 unit + 1 integration) | [4. Tests](#4-tests) ([OrderManagement.Tests/](OrderManagement.Tests/)) |
-| CI green | [5. CI](#5-ci) ([day1-order-management.yml](../../.github/workflows/day1-order-management.yml)) |
+| CI green | [5. CI](#5-ci) ([refactor-god-method-controller.yml](../../.github/workflows/refactor-god-method-controller.yml)) |
 
 **Stack:** ASP.NET Core 11 Web API, EF Core 11 (SQL Server), xUnit, Moq,
 EF Core InMemory, `WebApplicationFactory`.
@@ -121,9 +121,9 @@ quantity).
 
 ## 5. CI
 
-[day1-order-management.yml](../../.github/workflows/day1-order-management.yml)
+[refactor-god-method-controller.yml](../../.github/workflows/refactor-god-method-controller.yml)
 runs only when something under `day-1/OrderManagement/` changes. You can also
 start it by hand from the Actions tab. It builds and runs the 4 tests on
 .NET 11.
 
-Runs: https://github.com/thinkbridge-rnd/tushar28/actions/workflows/day1-order-management.yml
+Runs: https://github.com/thinkbridge-rnd/tushar28/actions/workflows/refactor-god-method-controller.yml
