@@ -15,10 +15,13 @@ namespace Tests.Authorization.Authorization;
 
 public class QuoteAuthorizationTests
 {
+    // ---- can-delete-own-quote (custom requirement) ----
+
     [Fact]
     public async Task DeleteQuote_WhenUserIsNotOwner_Returns403Forbidden()
     {
-        // Arrange
+        // Arrange: the user has quotes.write, but quote 100 belongs to
+        // another-user-id, so only the ownership check can fail.
         using var factory = new CustomWebApplicationFactory();
         using var client = factory.CreateClient();
 
@@ -28,6 +31,60 @@ public class QuoteAuthorizationTests
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    // ---- can-edit-quotes (claim-based policy) ----
+
+    [Fact]
+    public async Task CreateQuote_WhenUserLacksWriteScope_Returns403Forbidden()
+    {
+        // Arrange: signed in, but the token only has quotes.read.
+        using var factory = new CustomWebApplicationFactory(
+            scope: "quotes.read");
+        using var client = factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/api/quotes",
+            new { author = "Test Author", text = "A valid quote text." });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateQuote_WhenUserHasWriteScope_Returns201Created()
+    {
+        // Arrange: the same request with quotes.write passes the policy.
+        using var factory = new CustomWebApplicationFactory(
+            scope: "quotes.read quotes.write");
+        using var client = factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/api/quotes",
+            new { author = "Test Author", text = "A valid quote text." });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteQuote_WhenOwnerLacksWriteScope_Returns403Forbidden()
+    {
+        // Arrange: the user owns quote 100, but has no quotes.write scope.
+        using var factory = new CustomWebApplicationFactory(
+            quoteOwnerId: "test-user-id",
+            scope: "quotes.read");
+        using var client = factory.CreateClient();
+
+        // Act
+        var response = await client.DeleteAsync("/api/quotes/100");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // ---- authentication (401, not 403) ----
 
     [Fact]
     public async Task DeleteQuote_WhenUserIsAnonymous_Returns401Unauthorized()

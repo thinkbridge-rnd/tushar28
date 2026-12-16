@@ -15,13 +15,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly bool _authenticate;
     private readonly string _quoteOwnerId;
+    private readonly string _scope;
 
     public CustomWebApplicationFactory(
         bool authenticate = true,
-        string quoteOwnerId = "another-user-id")
+        string quoteOwnerId = "another-user-id",
+        string scope = "quotes.write")
     {
         _authenticate = authenticate;
         _quoteOwnerId = quoteOwnerId;
+        _scope = scope;
     }
 
     // Test-only 256-bit signing key so tests never depend on user-secrets
@@ -53,9 +56,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                     options.DefaultChallengeScheme = "Test";
                     options.DefaultForbidScheme = "Test";
                 })
-                .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
+                .AddScheme<TestAuthOptions, TestAuthHandler>(
                     "Test",
-                    options => { });
+                    options => options.Scope = _scope);
             }
         });
     }

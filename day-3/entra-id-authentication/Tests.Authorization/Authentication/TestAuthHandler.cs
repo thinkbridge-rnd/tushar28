@@ -7,11 +7,17 @@ using Microsoft.Extensions.Options;
 
 namespace Tests.Authorization.Authentication;
 
+public class TestAuthOptions : AuthenticationSchemeOptions
+{
+    // Space-separated scopes, the same shape Entra ID puts in the scope claim.
+    public string Scope { get; set; } = "quotes.write";
+}
+
 public class TestAuthHandler
-    : AuthenticationHandler<AuthenticationSchemeOptions>
+    : AuthenticationHandler<TestAuthOptions>
 {
     public TestAuthHandler(
-        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        IOptionsMonitor<TestAuthOptions> options,
         ILoggerFactory logger,
         UrlEncoder encoder)
         : base(options, logger, encoder)
@@ -24,7 +30,7 @@ public class TestAuthHandler
         {
             new Claim(
                 "http://schemas.microsoft.com/identity/claims/scope",
-                "quotes.write"),
+                Options.Scope),
 
             new Claim(
                 "http://schemas.microsoft.com/identity/claims/objectidentifier",
