@@ -1,4 +1,4 @@
-name: Refactor God-Method Controller
+name: Refactor Controller
 
 # Runs only when the god-method controller refactor (day-1/OrderManagement) or this workflow changes.
 on:
@@ -6,16 +6,16 @@ on:
     branches: ["**"]
     paths:
       - "day-1/OrderManagement/**"
-      - ".github/workflows/refactor-god-method-controller.yml"
+      - ".github/workflows/refactor-controller.yml"
   pull_request:
     branches: ["main"]
     paths:
       - "day-1/OrderManagement/**"
-      - ".github/workflows/refactor-god-method-controller.yml"
+      - ".github/workflows/refactor-controller.yml"
   workflow_dispatch:
 
 concurrency:
-  group: refactor-god-method-controller-${{ github.ref }}
+  group: refactor-controller-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -57,6 +57,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: refactor-god-method-controller-test-results
+          name: refactor-controller-test-results
           path: TestResults/*.trx
           if-no-files-found: warn
