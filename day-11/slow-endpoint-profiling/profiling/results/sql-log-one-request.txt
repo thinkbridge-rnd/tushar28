@@ -1,0 +1,229 @@
+Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[KnownFor], [a].[Name]
+FROM [Authors] AS [a]
+ORDER BY [a].[Name]
+Executed DbCommand (143ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (27ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (37ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (27ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (35ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (28ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (32ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (27ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (34ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (29ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (34ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (27ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (33ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (31ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (36ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (51ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (54ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (28ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (36ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (34ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (38ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (30ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (38ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (27ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (35ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (36ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (32ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (34ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (28ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (34ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (33ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (42ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (31ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (27ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (28ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (33ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (26ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (35ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (43ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+Executed DbCommand (29ms) [Parameters=[@p='?' (DbType = Int32), @author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT TOP(@p) [q].[Id], [q].[Text], [q].[CreatedAt]
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id
+ORDER BY [q].[CreatedAt] DESC
+Executed DbCommand (27ms) [Parameters=[@author_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT COUNT(*)
+FROM [Quotes] AS [q]
+WHERE [q].[AuthorId] = @author_Id

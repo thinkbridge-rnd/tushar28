@@ -1,0 +1,16 @@
+﻿Bombarding http://localhost:5139/api/authors/with-quotes for 30s using 10 connection(s)
+Done!
+Statistics        Avg      Stdev        Max
+  Reqs/sec         0.16       2.69      63.13
+  Latency        24.97s     11.16s     41.76s
+  Latency Distribution
+     50%     17.16s
+     75%     35.92s
+     90%     39.48s
+     95%     40.91s
+     99%     41.76s
+  HTTP codes:
+    1xx - 0, 2xx - 16, 3xx - 0, 4xx - 0, 5xx - 0
+    others - 0
+  Throughput:     4.92KB/s
+SQL Server RESOURCE_SEMAPHORE (memory grant) wait during the run: 0 ms (pool 1002 MB)
