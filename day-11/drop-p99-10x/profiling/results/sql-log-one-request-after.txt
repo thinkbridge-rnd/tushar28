@@ -1,0 +1,16 @@
+Executed DbCommand (28ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [a].[Id], [a].[Name], [a].[KnownFor], (
+    SELECT COUNT(*)
+    FROM [Quotes] AS [q]
+    WHERE [q].[AuthorId] = [a].[Id]) AS [QuoteCount]
+FROM [Authors] AS [a]
+ORDER BY [a].[Name]
+Executed DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+SELECT [q0].[Id], [q0].[Id0], [q0].[Text], [q0].[CreatedAt]
+FROM [Authors] AS [a]
+CROSS APPLY (
+    SELECT TOP(3) [a].[Id], [q].[Id] AS [Id0], [q].[Text], [q].[CreatedAt]
+    FROM [Quotes] AS [q]
+    WHERE [q].[AuthorId] = [a].[Id]
+    ORDER BY [q].[CreatedAt] DESC
+) AS [q0]

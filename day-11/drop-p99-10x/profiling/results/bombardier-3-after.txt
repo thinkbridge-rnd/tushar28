@@ -1,0 +1,165 @@
+﻿Bombarding http://localhost:5139/api/v2/authors/with-quotes for 30s using 10 connection(s)
+
+
+
+
+
+
+ 00m29s
+ 00m29s
+ 00m29s
+ 00m29s
+ 00m28s
+ 00m28s
+ 00m28s
+ 00m28s
+ 00m28s
+ 00m28s
+ 00m27s
+ 00m27s
+ 00m27s
+ 00m27s
+ 00m26s
+ 00m26s
+ 00m26s
+ 00m26s
+ 00m26s
+ 00m25s
+ 00m25s
+ 00m25s
+ 00m25s
+ 00m24s
+ 00m24s
+ 00m24s
+ 00m24s
+ 00m24s
+ 00m24s
+ 00m23s
+ 00m23s
+ 00m23s
+ 00m23s
+ 00m23s
+ 00m22s
+ 00m21s
+ 00m21s
+ 00m21s
+ 00m21s
+ 00m21s
+ 00m20s
+ 00m20s
+ 00m20s
+ 00m20s
+ 00m20s
+ 00m19s
+ 00m19s
+ 00m19s
+ 00m19s
+ 00m19s
+ 00m18s
+ 00m18s
+ 00m18s
+ 00m18s
+ 00m18s
+ 00m17s
+ 00m17s
+ 00m17s
+ 00m17s
+ 00m17s
+ 00m16s
+ 00m16s
+ 00m16s
+ 00m16s
+ 00m16s
+ 00m15s
+ 00m15s
+ 00m15s
+ 00m15s
+ 00m15s
+ 00m14s
+ 00m14s
+ 00m14s
+ 00m14s
+ 00m13s
+ 00m13s
+ 00m13s
+ 00m13s
+ 00m13s
+ 00m12s
+ 00m12s
+ 00m12s
+ 00m12s
+ 00m12s
+ 00m11s
+ 00m11s
+ 00m11s
+ 00m11s
+ 00m11s
+ 00m10s
+ 00m10s
+ 00m10s
+ 00m10s
+ 00m10s
+ 00m09s
+ 00m09s
+ 00m09s
+ 00m09s
+ 00m09s
+ 00m08s
+ 00m08s
+ 00m08s
+ 00m08s
+ 00m07s
+ 00m07s
+ 00m07s
+ 00m07s
+ 00m07s
+ 00m06s
+ 00m06s
+ 00m06s
+ 00m06s
+ 00m06s
+ 00m05s
+ 00m05s
+ 00m05s
+ 00m05s
+ 00m05s
+ 00m04s
+ 00m04s
+ 00m04s
+ 00m04s
+ 00m04s
+ 00m03s
+ 00m03s
+ 00m03s
+ 00m03s
+ 00m03s
+ 00m02s
+ 00m02s
+ 00m02s
+ 00m02s
+ 00m02s
+ 00m01s
+ 00m01s
+ 00m01s
+ 00m01s
+ 00m01s
+
+
+
+
+ 30s
+Done!
+Statistics        Avg      Stdev        Max
+  Reqs/sec        29.64      36.09     316.10
+  Latency      359.03ms   127.31ms      1.64s
+  Latency Distribution
+     50%   348.17ms
+     75%   432.36ms
+     90%   493.45ms
+     95%   523.29ms
+     99%   643.03ms
+  HTTP codes:
+    1xx - 0, 2xx - 839, 3xx - 0, 4xx - 0, 5xx - 0
+    others - 0
+  Throughput:   368.53KB/s
+SQL Server RESOURCE_SEMAPHORE (memory grant) wait during the run: 0 ms (pool 1114 MB)

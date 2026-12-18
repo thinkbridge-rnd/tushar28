@@ -23,5 +23,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasOne<Author>()
             .WithMany()
             .HasForeignKey(x => x.AuthorId);
+
+        // Day 11 fix (AddQuotesAuthorIdCreatedAtIndex migration): seek on the
+        // author and read their quotes already newest-first, so "latest 3" needs
+        // no sort and the count reads only that author's index rows.
+        modelBuilder.Entity<Quote>()
+            .HasIndex(x => new { x.AuthorId, x.CreatedAt }, "IX_Quotes_AuthorId_CreatedAt")
+            .IsDescending(false, true);
     }
 }

@@ -10,13 +10,16 @@
 # (https://github.com/codesenberg/bombardier/releases).
 #
 # Usage: .\run-load-test.ps1 [-Connections 10] [-Duration 60s] [-Label baseline]
+#        [-Path /api/v2/authors/with-quotes] [-ResultsDir <folder>]
 
 param(
     [int]$Connections = 10,
     [string]$Duration = "60s",
     [string]$Label = "baseline",
     [string]$Bombardier = "",
-    [int]$Port = 5139
+    [int]$Port = 5139,
+    [string]$Path = "/api/authors/with-quotes",
+    [string]$ResultsDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,9 +34,9 @@ if (-not (Test-Path $Bombardier)) {
 }
 
 $apiDir = Resolve-Path (Join-Path $PSScriptRoot "..\QuotesApi")
-$resultsDir = Join-Path $PSScriptRoot "results"
+$resultsDir = if ($ResultsDir) { $ResultsDir } else { Join-Path $PSScriptRoot "results" }
 New-Item -ItemType Directory -Force $resultsDir | Out-Null
-$url = "http://localhost:$Port/api/authors/with-quotes"
+$url = "http://localhost:$Port$Path"
 
 . (Join-Path $PSScriptRoot "AzureSql.ps1")
 

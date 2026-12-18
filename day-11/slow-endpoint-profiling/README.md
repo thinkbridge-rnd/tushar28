@@ -199,7 +199,8 @@ cd profiling
 .\00-create-database.ps1                 # only once: creates QuotesPerfDb
 cd ..\QuotesApi
 $env:AZURE_TOKEN_CREDENTIALS = "dev"
-dotnet ef database update                # Authors + Quotes, no AuthorId index
+dotnet ef database update 20261218033455_InitialCreate   # Authors + Quotes, no AuthorId index
+                                         # (the next migration is the Day 11 fix, see ..\drop-p99-10x)
 cd ..\profiling
 .\01-seed.ps1                            # 25 authors, 100,000 quotes
 .\capture-plans.ps1                      # plans\*.sqlplan, plans\statistics.txt

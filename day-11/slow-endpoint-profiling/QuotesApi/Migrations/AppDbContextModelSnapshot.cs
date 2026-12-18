@@ -65,7 +65,8 @@ namespace QuotesApi.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AuthorId");
+                    b.HasIndex(new[] { "AuthorId", "CreatedAt" }, "IX_Quotes_AuthorId_CreatedAt")
+                        .IsDescending(false, true);
 
                     b.ToTable("Quotes");
                 });
