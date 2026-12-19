@@ -1,0 +1,164 @@
+﻿Bombarding http://localhost:5139/api/authors/cards-dapper for 30s using 1 connection(s)
+
+
+
+
+
+
+ 00m29s
+ 00m29s
+ 00m29s
+ 00m29s
+ 00m28s
+ 00m28s
+ 00m28s
+ 00m28s
+ 00m28s
+ 00m27s
+ 00m27s
+ 00m27s
+ 00m27s
+ 00m27s
+ 00m26s
+ 00m26s
+ 00m26s
+ 00m26s
+ 00m25s
+ 00m25s
+ 00m25s
+ 00m25s
+ 00m25s
+ 00m25s
+ 00m24s
+ 00m24s
+ 00m24s
+ 00m24s
+ 00m23s
+ 00m23s
+ 00m23s
+ 00m23s
+ 00m23s
+ 00m22s
+ 00m22s
+ 00m22s
+ 00m22s
+ 00m22s
+ 00m21s
+ 00m21s
+ 00m20s
+ 00m20s
+ 00m20s
+ 00m20s
+ 00m20s
+ 00m19s
+ 00m19s
+ 00m19s
+ 00m19s
+ 00m19s
+ 00m18s
+ 00m18s
+ 00m18s
+ 00m18s
+ 00m18s
+ 00m17s
+ 00m17s
+ 00m17s
+ 00m17s
+ 00m17s
+ 00m16s
+ 00m16s
+ 00m16s
+ 00m16s
+ 00m16s
+ 00m15s
+ 00m15s
+ 00m15s
+ 00m15s
+ 00m14s
+ 00m14s
+ 00m14s
+ 00m14s
+ 00m14s
+ 00m13s
+ 00m13s
+ 00m13s
+ 00m13s
+ 00m13s
+ 00m12s
+ 00m12s
+ 00m12s
+ 00m12s
+ 00m12s
+ 00m11s
+ 00m11s
+ 00m11s
+ 00m11s
+ 00m11s
+ 00m10s
+ 00m10s
+ 00m10s
+ 00m10s
+ 00m10s
+ 00m09s
+ 00m09s
+ 00m09s
+ 00m09s
+ 00m09s
+ 00m08s
+ 00m08s
+ 00m08s
+ 00m08s
+ 00m08s
+ 00m07s
+ 00m07s
+ 00m07s
+ 00m07s
+ 00m07s
+ 00m06s
+ 00m06s
+ 00m06s
+ 00m06s
+ 00m05s
+ 00m05s
+ 00m05s
+ 00m05s
+ 00m05s
+ 00m04s
+ 00m04s
+ 00m04s
+ 00m04s
+ 00m04s
+ 00m03s
+ 00m03s
+ 00m03s
+ 00m03s
+ 00m03s
+ 00m02s
+ 00m02s
+ 00m02s
+ 00m02s
+ 00m02s
+ 00m01s
+ 00m01s
+ 00m01s
+ 00m01s
+ 00m01s
+
+
+
+
+ 30s
+Done!
+Statistics        Avg      Stdev        Max
+  Reqs/sec        39.84      23.97     294.50
+  Latency       27.05ms    15.10ms   344.82ms
+  Latency Distribution
+     50%    25.33ms
+     75%    31.22ms
+     90%    34.98ms
+     95%    39.10ms
+     99%    56.17ms
+  HTTP codes:
+    1xx - 0, 2xx - 1101, 3xx - 0, 4xx - 0, 5xx - 0
+    others - 0
+  Throughput:   485.77KB/s

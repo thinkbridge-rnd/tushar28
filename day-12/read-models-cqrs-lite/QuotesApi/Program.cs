@@ -32,6 +32,11 @@ app.MapPost("/api/authors/{authorId:int}/quotes", async (
 app.MapGet("/api/authors/cards", async (ISender sender, CancellationToken ct) =>
     Results.Ok(await sender.Send(new GetAuthorCardsQuery(), ct)));
 
+// Day 12, dapper-vs-ef: the same read model from a Dapper handler, to compare
+// against the EF Core one above.
+app.MapGet("/api/authors/cards-dapper", async (ISender sender, CancellationToken ct) =>
+    Results.Ok(await sender.Send(new GetAuthorCardsDapperQuery(), ct)));
+
 app.Run();
 
 public record AddQuoteRequest(string? Text);
