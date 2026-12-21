@@ -15,7 +15,7 @@ it fix it.
 | What I caught and made it fix | [4. What I caught](#4-what-i-caught) |
 | What breaks if the API contract changes | [5. If the POST contract changes](#5-if-the-post-contract-changes) |
 | Signal Forms vs reactive | [6. Comparison](#6-signal-forms-vs-reactive-forms) |
-| Screenshots | [screenshots/day-14-signal-forms/](screenshots/day-14-signal-forms/) |
+| Screenshots | Same as the reactive version: [screenshots/day-14-reactive-forms/](screenshots/day-14-reactive-forms/) (the template and rendered UI are unchanged) |
 | Full diff | Branch `day-14-signal-forms` against `day-14-reactive-forms` |
 
 **The API:** the same Week-1 Quotes API as the reactive version,
@@ -321,15 +321,15 @@ difference is that **step 8 shows `touched=false dirty=false` on both fields
 while saving**, although I had just typed into them. That led to the next
 section.
 
-Screenshots: [01 pristine](screenshots/day-14-signal-forms/01-open-pristine.png),
-[02 empty submit](screenshots/day-14-signal-forms/02-empty-submit.png),
-[03 whitespace](screenshots/day-14-signal-forms/03-whitespace.png),
-[04 too long](screenshots/day-14-signal-forms/04-too-long.png),
-[05 submitting](screenshots/day-14-signal-forms/05-submitting.png),
-[06 created](screenshots/day-14-signal-forms/06-created.png),
-[07 server 400](screenshots/day-14-signal-forms/07-server-400.png),
-[08 server 500](screenshots/day-14-signal-forms/08-server-500.png),
-[09 API down](screenshots/day-14-signal-forms/09-api-down.png).
+Screenshots: the dialog renders the same in both versions (only the bindings changed), so these are the reactive version's screenshots of the same states: [01 open, empty](screenshots/day-14-reactive-forms/01-open-empty.png),
+[02 empty submit](screenshots/day-14-reactive-forms/02-empty-submit.png),
+[03 whitespace](screenshots/day-14-reactive-forms/03-whitespace.png),
+[04 too long](screenshots/day-14-reactive-forms/04-too-long.png),
+[05 submitting](screenshots/day-14-reactive-forms/05-submitting.png),
+[06 created](screenshots/day-14-reactive-forms/06-created.png),
+[07 server 400](screenshots/day-14-reactive-forms/07-server-400.png),
+[08 server 500](screenshots/day-14-reactive-forms/08-server-500.png),
+[09 API down](screenshots/day-14-reactive-forms/09-api-down.png).
 
 ## 4. What I caught
 
