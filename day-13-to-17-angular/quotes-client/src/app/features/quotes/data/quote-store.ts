@@ -1,22 +1,52 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import { NewQuote, Quote } from '../../../core/models/quote.model';
-import { MOCK_QUOTES } from './mock-quotes';
+import { QuotesApi } from './quotes-api';
 
-const STORAGE_KEY = 'quotehub.quotes';
+export const PAGE_SIZE = 6;
+const SEARCH_STORAGE_KEY = 'quotehub.search';
+
+export type LoadStatus = 'loading' | 'ready' | 'error';
+export type AddResult = { ok: true } | { ok: false; message: string };
+export type RemoveResult = { outcome: 'deleted' | 'already-gone' } | { outcome: 'failed'; message: string };
 
 /**
- * Holds the quote list and search term, and all logic that changes them.
- * Components only read signals and call methods; they never mutate state directly.
+ * Holds the current page of quotes from the API, the search term, and request state.
+ * Components only read signals and call methods; they never touch HttpClient.
  */
 @Injectable({ providedIn: 'root' })
 export class QuoteStore {
-  private readonly _quotes = signal<Quote[]>(loadQuotes());
-  private readonly _searchTerm = signal('');
+  private readonly api = inject(QuotesApi);
 
+  private readonly _quotes = signal<Quote[]>([]);
+  private readonly _page = signal(1);
+  private readonly _hasNextPage = signal(false);
+  private readonly _status = signal<LoadStatus>('loading');
+  private readonly _hasLoaded = signal(false);
+  private readonly _loadError = signal('');
+  private readonly _searchTerm = signal(readSavedSearch());
+  private readonly _saving = signal(false);
+  private readonly _deletingIds = signal<ReadonlySet<number>>(new Set());
+
+  /** Quotes on the current page (at most PAGE_SIZE), newest first. */
   readonly quotes = this._quotes.asReadonly();
+  readonly page = this._page.asReadonly();
+  readonly hasNextPage = this._hasNextPage.asReadonly();
+  readonly hasPreviousPage = computed(() => this._page() > 1);
+  readonly status = this._status.asReadonly();
+  /** True once any page has loaded, so later reloads keep the grid instead of flashing a skeleton. */
+  readonly hasLoaded = this._hasLoaded.asReadonly();
+  readonly loadError = this._loadError.asReadonly();
   readonly searchTerm = this._searchTerm.asReadonly();
+  readonly saving = this._saving.asReadonly();
+  readonly deletingIds = this._deletingIds.asReadonly();
 
-  /** Derived from both signals: re-evaluates only when quotes or searchTerm change. */
+  /**
+   * Derived from two signals: re-evaluates when the page of quotes changes (load/add/delete)
+   * or when the search term changes. The API has no search parameter, so this filters
+   * the quotes on the current page only.
+   */
   readonly filteredQuotes = computed<Quote[]>(() => {
     const term = this._searchTerm().trim().toLowerCase();
     const quotes = this._quotes();
@@ -26,56 +56,153 @@ export class QuoteStore {
     );
   });
 
-  /** Side effect: persist the list whenever it changes (runs once on start, then after every add/delete). */
-  private readonly persist = effect(() => {
-    const quotes = this._quotes();
+  /** Side effect: remember the search term across reloads. */
+  private readonly persistSearch = effect(() => {
+    const term = this._searchTerm();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes));
+      localStorage.setItem(SEARCH_STORAGE_KEY, term);
     } catch {
-      // Storage full or blocked (private mode): the in-memory list still works.
+      // Storage blocked (private mode): search still works for this session.
     }
   });
+
+  /** Incremented per load; a response whose number is no longer current is dropped. */
+  private loadSequence = 0;
+  private requestedPage = 1;
+
+  async loadPage(page: number): Promise<void> {
+    const sequence = ++this.loadSequence;
+    this.requestedPage = page;
+    this._status.set('loading');
+    try {
+      const [quotes, hasNextPage] = await firstValueFrom(
+        forkJoin([this.api.getPage(page, PAGE_SIZE), this.api.hasQuoteAt(page * PAGE_SIZE)]),
+      );
+      if (sequence !== this.loadSequence) return; // a newer load started; ignore this one
+      if (quotes.length === 0 && page > 1) {
+        // The page emptied (e.g. its last quote was deleted): show the one before it.
+        return this.loadPage(page - 1);
+      }
+      this._quotes.set(quotes);
+      this._page.set(page);
+      this._hasNextPage.set(hasNextPage);
+      this._hasLoaded.set(true);
+      this._status.set('ready');
+    } catch (error) {
+      if (sequence !== this.loadSequence) return;
+      this._loadError.set(describeError(error));
+      this._status.set('error');
+    }
+  }
+
+  retry(): Promise<void> {
+    return this.loadPage(this.requestedPage);
+  }
+
+  nextPage(): Promise<void> {
+    return this.loadPage(this._page() + 1);
+  }
+
+  previousPage(): Promise<void> {
+    return this.loadPage(Math.max(1, this._page() - 1));
+  }
 
   setSearchTerm(term: string): void {
     this._searchTerm.set(term);
   }
 
-  add(input: NewQuote): void {
+  /** POST, then show page 1, where the API puts the newest quote. */
+  async add(input: NewQuote): Promise<AddResult> {
+    if (this._saving()) return { ok: false, message: 'A quote is already being saved.' };
     const text = input.text.trim();
-    if (!text) return;
+    if (!text) return { ok: false, message: 'Quote text is required.' };
     const author = input.author.trim() || 'Unknown';
-    this._quotes.update((quotes) => {
-      const nextId = quotes.reduce((max, q) => Math.max(max, q.id), 0) + 1;
-      const quote: Quote = { id: nextId, author, text, createdAt: new Date().toISOString() };
-      return [quote, ...quotes];
+
+    this._saving.set(true);
+    try {
+      await firstValueFrom(this.api.create({ author, text }));
+    } catch (error) {
+      return { ok: false, message: describeError(error) };
+    } finally {
+      this._saving.set(false);
+    }
+    void this.loadPage(1);
+    return { ok: true };
+  }
+
+  /** The card is removed only after the API confirms (204), by reloading the page. */
+  async remove(id: number): Promise<RemoveResult> {
+    if (this._deletingIds().has(id)) return { outcome: 'failed', message: 'Already deleting this quote.' };
+    this.setDeleting(id, true);
+    try {
+      let result: RemoveResult;
+      try {
+        await firstValueFrom(this.api.delete(id));
+        result = { outcome: 'deleted' };
+      } catch (error) {
+        if (!(error instanceof HttpErrorResponse && error.status === 404)) {
+          return { outcome: 'failed', message: describeError(error) };
+        }
+        result = { outcome: 'already-gone' }; // deleted elsewhere: the goal is met
+      }
+      // Reload so the next quote moves up into the gap; the card stays (busy) until then.
+      await this.loadPage(this._page());
+      return result;
+    } finally {
+      this.setDeleting(id, false);
+    }
+  }
+
+  private setDeleting(id: number, deleting: boolean): void {
+    this._deletingIds.update((ids) => {
+      const next = new Set(ids);
+      if (deleting) next.add(id);
+      else next.delete(id);
+      return next;
     });
   }
-
-  remove(id: number): void {
-    this._quotes.update((quotes) => quotes.filter((q) => q.id !== id));
-  }
 }
 
-function loadQuotes(): Quote[] {
+function readSavedSearch(): string {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw !== null) {
-      const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.every(isQuote)) return parsed;
-    }
+    return localStorage.getItem(SEARCH_STORAGE_KEY) ?? '';
   } catch {
-    // Corrupt JSON or storage unavailable: fall back to mock data.
+    return '';
   }
-  return [...MOCK_QUOTES];
 }
 
-function isQuote(value: unknown): value is Quote {
-  if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
+/** Turns an HTTP failure into a sentence a user can act on. */
+export function describeError(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) return 'Something went wrong. Please try again.';
+  if (isUnreachable(error)) return "Can't reach the Quotes API. Check that it's running, then try again.";
+  if (error.status === 400 && isValidationProblem(error.error)) {
+    return Object.values(error.error.errors).flat().join(' ');
+  }
+  if (error.status >= 500) return `The Quotes API failed (${error.status}). Please try again.`;
+  return `Request failed (${error.status}).`;
+}
+
+/**
+ * The API never answered. Direct calls report status 0; gateways report 502/503/504; the
+ * Angular dev proxy reports a bare text/plain 500. The API's own 5xx errors always carry
+ * an application/problem+json body (its ExceptionMiddleware), so those are not this case.
+ */
+function isUnreachable(error: HttpErrorResponse): boolean {
+  if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) return true;
+  const contentType = error.headers.get('Content-Type') ?? '';
+  return error.status === 500 && !contentType.includes('application/problem+json');
+}
+
+interface ValidationProblem {
+  errors: Record<string, string[]>;
+}
+
+function isValidationProblem(body: unknown): body is ValidationProblem {
   return (
-    typeof v['id'] === 'number' &&
-    typeof v['author'] === 'string' &&
-    typeof v['text'] === 'string' &&
-    typeof v['createdAt'] === 'string'
+    typeof body === 'object' &&
+    body !== null &&
+    'errors' in body &&
+    typeof (body as { errors: unknown }).errors === 'object' &&
+    (body as { errors: unknown }).errors !== null
   );
 }

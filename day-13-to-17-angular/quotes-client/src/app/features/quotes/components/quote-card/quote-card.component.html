@@ -1,14 +1,26 @@
-<article class="relative flex h-full flex-col rounded-3xl border p-7 sm:p-8" [class]="theme().card">
+<article
+  class="relative flex h-full flex-col rounded-3xl border p-7 transition sm:p-8"
+  [class]="theme().card"
+  [class.opacity-60]="busy()"
+  [attr.aria-busy]="busy()"
+>
   <button
     type="button"
     (click)="remove.emit(quote().id)"
-    class="absolute top-5 right-5 grid size-12 place-items-center rounded-xl text-slate-700 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+    [disabled]="busy()"
+    class="absolute top-5 right-5 grid size-12 place-items-center rounded-xl text-slate-700 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-wait"
     [class]="theme().button"
-    [attr.aria-label]="'Delete quote by ' + quote().author"
+    [attr.aria-label]="(busy() ? 'Deleting quote by ' : 'Delete quote by ') + quote().author"
   >
-    <svg viewBox="0 0 24 24" class="size-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
-    </svg>
+    @if (busy()) {
+      <svg viewBox="0 0 24 24" class="size-5.5 animate-spin" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 3a9 9 0 1 0 9 9" />
+      </svg>
+    } @else {
+      <svg viewBox="0 0 24 24" class="size-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+      </svg>
+    }
   </button>
 
   <svg viewBox="0 0 32 24" class="mt-4 h-11 w-15" [class]="theme().icon" fill="currentColor" aria-hidden="true">

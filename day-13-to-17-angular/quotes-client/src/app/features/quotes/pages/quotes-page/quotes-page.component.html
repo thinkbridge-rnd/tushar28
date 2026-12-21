@@ -9,11 +9,52 @@
 
   <main class="mt-10 sm:mt-16">
     @switch (viewState()) {
+      @case ('loading') {
+        <ul class="grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3" aria-label="Loading quotes" aria-busy="true">
+          @for (i of skeletons; track i) {
+            <li class="h-64 animate-pulse rounded-3xl border border-slate-200 bg-slate-50 p-8">
+              <div class="h-9 w-14 rounded-lg bg-slate-200"></div>
+              <div class="mt-8 h-5 w-11/12 rounded bg-slate-200"></div>
+              <div class="mt-3 h-5 w-2/3 rounded bg-slate-200"></div>
+              <div class="mt-8 h-4 w-1/3 rounded bg-slate-200"></div>
+            </li>
+          }
+        </ul>
+      }
+      @case ('error') {
+        <section class="mx-auto max-w-md rounded-3xl border border-blush-200 bg-blush-50 px-6 py-14 text-center" role="alert">
+          <span class="mx-auto grid size-12 place-items-center rounded-xl bg-blush-100 text-blush-400">
+            <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 7v6M12 17h.01" />
+            </svg>
+          </span>
+          <h2 class="mt-4 text-lg font-semibold text-slate-900">Couldn't load quotes</h2>
+          <p class="mt-1 text-slate-600">{{ store.loadError() }}</p>
+          <button
+            type="button"
+            (click)="store.retry()"
+            class="mt-6 rounded-xl bg-indigo-600 px-4 py-2 font-medium text-white transition hover:bg-indigo-700"
+          >
+            Retry
+          </button>
+        </section>
+      }
       @case ('list') {
-        <ul class="grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3" aria-label="Quotes">
+        <ul
+          class="grid grid-cols-1 gap-6 transition-opacity sm:gap-8 md:grid-cols-2 lg:grid-cols-3"
+          [class.opacity-60]="isRefreshing()"
+          [attr.aria-busy]="isRefreshing()"
+          aria-label="Quotes"
+        >
           @for (quote of store.filteredQuotes(); track quote.id; let i = $index) {
             <li>
-              <app-quote-card class="h-full" [quote]="quote" [index]="i" (remove)="store.remove($event)" />
+              <app-quote-card
+                class="h-full"
+                [quote]="quote"
+                [index]="i"
+                [busy]="store.deletingIds().has(quote.id)"
+                (remove)="deleteQuote($event)"
+              />
             </li>
           }
         </ul>
@@ -24,8 +65,8 @@
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5M8.5 8.5l5 5M13.5 8.5l-5 5" />
           </svg>
-          <h2 class="mt-4 text-lg font-semibold text-slate-900">No quotes match “{{ store.searchTerm().trim() }}”</h2>
-          <p class="mt-1 text-slate-600">Try a different author or a word from the quote.</p>
+          <h2 class="mt-4 text-lg font-semibold text-slate-900 break-words">No quotes match “{{ store.searchTerm().trim() }}”</h2>
+          <p class="mt-1 text-slate-600">Search covers the quotes on page {{ store.page() }}. Try another word, or another page.</p>
           <button
             type="button"
             (click)="store.setSearchTerm('')"
@@ -53,6 +94,34 @@
         </section>
       }
     }
+
+    @if (showPager() && (viewState() === 'list' || viewState() === 'no-results')) {
+      <nav class="mt-10 flex items-center justify-center gap-3" aria-label="Pagination">
+        <button
+          type="button"
+          (click)="store.previousPage()"
+          [disabled]="!store.hasPreviousPage() || isRefreshing()"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          Previous
+        </button>
+        <span class="min-w-20 text-center text-sm font-medium text-slate-600" aria-live="polite">Page {{ store.page() }}</span>
+        <button
+          type="button"
+          (click)="store.nextPage()"
+          [disabled]="!store.hasNextPage() || isRefreshing()"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Next
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </nav>
+    }
   </main>
 </div>
 
@@ -72,47 +141,63 @@
     >
       <h2 id="add-quote-title" class="text-xl font-bold text-slate-900">Add a quote</h2>
 
-      <label class="mt-5 block">
-        <span class="text-sm font-medium text-slate-700">Quote</span>
-        <textarea
-          #quoteText
-          rows="4"
-          required
-          [maxLength]="maxTextLength"
-          [value]="draftText()"
-          (input)="draftText.set(readValue($event))"
-          placeholder="Dream big, work hard, stay focused."
-          class="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100 focus:outline-none"
-        ></textarea>
-        <span class="mt-1 block text-right text-xs text-slate-500">{{ draftText().length }}/{{ maxTextLength }}</span>
-      </label>
+      <fieldset [disabled]="store.saving()" class="contents">
+        <label class="mt-5 block">
+          <span class="text-sm font-medium text-slate-700">Quote</span>
+          <textarea
+            #quoteText
+            rows="4"
+            required
+            [maxLength]="maxTextLength"
+            [value]="draftText()"
+            (input)="draftText.set(readValue($event))"
+            placeholder="Dream big, work hard, stay focused."
+            class="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100 focus:outline-none disabled:opacity-60"
+          ></textarea>
+          <span class="mt-1 block text-right text-xs text-slate-500">{{ draftText().length }}/{{ maxTextLength }}</span>
+        </label>
 
-      <label class="mt-2 block">
-        <span class="text-sm font-medium text-slate-700">Author <span class="font-normal text-slate-500">(optional)</span></span>
-        <input
-          type="text"
-          [maxLength]="maxAuthorLength"
-          [value]="draftAuthor()"
-          (input)="draftAuthor.set(readValue($event))"
-          placeholder="Unknown"
-          class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100 focus:outline-none"
-        />
-      </label>
+        <label class="mt-2 block">
+          <span class="text-sm font-medium text-slate-700">Author <span class="font-normal text-slate-500">(optional)</span></span>
+          <input
+            type="text"
+            [maxLength]="maxAuthorLength"
+            [value]="draftAuthor()"
+            (input)="draftAuthor.set(readValue($event))"
+            placeholder="Unknown"
+            class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100 focus:outline-none disabled:opacity-60"
+          />
+        </label>
+      </fieldset>
+
+      @if (addError()) {
+        <p class="mt-4 rounded-xl border border-blush-200 bg-blush-50 px-4 py-3 text-sm text-slate-700" role="alert">
+          {{ addError() }}
+        </p>
+      }
 
       <div class="mt-7 flex justify-end gap-3">
         <button
           type="button"
           (click)="closeAdd()"
-          class="rounded-xl border border-slate-200 px-4 py-2.5 font-medium text-slate-700 transition hover:bg-slate-50"
+          [disabled]="store.saving()"
+          class="rounded-xl border border-slate-200 px-4 py-2.5 font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Cancel
         </button>
         <button
           type="submit"
           [disabled]="!canSave()"
-          class="rounded-xl bg-indigo-600 px-5 py-2.5 font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Save quote
+          @if (store.saving()) {
+            <svg viewBox="0 0 24 24" class="size-4 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 3a9 9 0 1 0 9 9" />
+            </svg>
+            Saving…
+          } @else {
+            Save quote
+          }
         </button>
       </div>
     </form>
