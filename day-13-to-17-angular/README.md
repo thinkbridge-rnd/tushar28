@@ -26,3 +26,5 @@ cd day-13-to-17-angular/quotes-client
 npm install
 npx ng serve
 ```
+
+**Add-quote form:** http://localhost:4200 opens the reactive-forms version. http://localhost:4200/?form=signal opens the Signal Forms version. Both render the same dialog, so the Day 14 write-ups share one set of screenshots, [`docs/screenshots/day-14-reactive-forms/`](docs/screenshots/day-14-reactive-forms/).
