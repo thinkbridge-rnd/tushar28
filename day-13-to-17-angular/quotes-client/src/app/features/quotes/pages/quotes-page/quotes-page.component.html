@@ -139,5 +139,9 @@
 }
 
 @if (isAddOpen()) {
-  <app-create-quote-form (closed)="closeAdd()" (created)="onQuoteCreated()" />
+  @if (useSignalForm()) {
+    <app-create-quote-signal-form (closed)="closeAdd()" (created)="onQuoteCreated()" />
+  } @else {
+    <app-create-quote-form (closed)="closeAdd()" (created)="onQuoteCreated()" />
+  }
 }

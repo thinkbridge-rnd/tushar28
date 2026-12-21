@@ -7,6 +7,7 @@ This is one Angular 21 app, [`quotes-client/`](quotes-client/), extended assignm
 | 13 | Signals + zoneless + standalone | `day-13-signals-zoneless` | [day-13-signals-zoneless.md](docs/day-13-signals-zoneless.md) |
 | 13 | A real component from a spec: list + detail | `day-13-list-detail` | [day-13-list-detail.md](docs/day-13-list-detail.md) |
 | 14 | Reactive forms + accessibility: create a quote | `day-14-reactive-forms` | [day-14-reactive-forms.md](docs/day-14-reactive-forms.md) |
+| 14 | Signal Forms preview: the same form, compared (`?form=signal`) | `day-14-signal-forms` | [day-14-signal-forms.md](docs/day-14-signal-forms.md) |
 
 **Stack:**
 - Angular 21: standalone components, zoneless, signals
