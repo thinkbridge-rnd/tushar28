@@ -36,6 +36,11 @@ export class QuotesApi {
     return this.http.get<QuoteResponse[]>(this.baseUrl, { params }).pipe(map((list) => list.length > 0));
   }
 
+  /** GET /api/quotes/{id} → 200 QuoteResponse; 404 if unknown or soft-deleted; 400 if id ≤ 0. */
+  getById(id: number): Observable<Quote> {
+    return this.http.get<QuoteResponse>(`${this.baseUrl}/${id}`).pipe(map(toQuote));
+  }
+
   /** POST /api/quotes → 201 with the created quote; 400 ValidationProblem if invalid. */
   create(quote: NewQuote): Observable<Quote> {
     return this.http.post<QuoteResponse>(this.baseUrl, quote).pipe(map(toQuote));

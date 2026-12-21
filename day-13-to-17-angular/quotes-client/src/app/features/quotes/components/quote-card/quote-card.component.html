@@ -2,13 +2,24 @@
   class="relative flex h-full flex-col rounded-3xl border p-7 transition sm:p-8"
   [class]="theme().card"
   [class.opacity-60]="busy()"
+  [class.ring-4]="selected()"
+  [class.ring-indigo-200]="selected()"
   [attr.aria-busy]="busy()"
 >
+  <!-- Stretched over the whole card, under the Delete button (z-10). -->
+  <button
+    type="button"
+    (click)="open.emit(quote().id)"
+    [disabled]="busy()"
+    class="absolute inset-0 cursor-pointer rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-wait"
+    [attr.aria-label]="'View quote by ' + quote().author"
+  ></button>
+
   <button
     type="button"
     (click)="remove.emit(quote().id)"
     [disabled]="busy()"
-    class="absolute top-5 right-5 grid size-12 place-items-center rounded-xl text-slate-700 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-wait"
+    class="absolute top-5 right-5 z-10 grid size-12 place-items-center rounded-xl text-slate-700 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 disabled:cursor-wait"
     [class]="theme().button"
     [attr.aria-label]="(busy() ? 'Deleting quote by ' : 'Delete quote by ') + quote().author"
   >

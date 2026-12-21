@@ -30,7 +30,11 @@ export class QuoteCardComponent {
   readonly index = input<number>(0);
   /** True while this quote's DELETE is in flight: disables the button and shows a spinner. */
   readonly busy = input<boolean>(false);
+  /** True while this quote is open in the detail panel. */
+  readonly selected = input<boolean>(false);
   readonly remove = output<number>();
+  /** Clicking anywhere on the card except Delete opens its detail. */
+  readonly open = output<number>();
 
   protected readonly theme = computed(() => THEMES[this.index() % THEMES.length]);
 }
