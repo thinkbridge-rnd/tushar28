@@ -13,6 +13,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { CreateQuoteFormComponent } from '../../components/create-quote-form/create-quote-form.component';
+import { CreateQuoteSignalFormComponent } from '../../components/create-quote-signal-form/create-quote-signal-form.component';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { QuoteCardComponent } from '../../components/quote-card/quote-card.component';
 import { QuoteDetailComponent } from '../../components/quote-detail/quote-detail.component';
@@ -23,7 +24,14 @@ type ViewState = 'loading' | 'error' | 'empty' | 'no-results' | 'list';
 
 @Component({
   selector: 'app-quotes-page',
-  imports: [NavbarComponent, QuoteSearchComponent, QuoteCardComponent, QuoteDetailComponent, CreateQuoteFormComponent],
+  imports: [
+    NavbarComponent,
+    QuoteSearchComponent,
+    QuoteCardComponent,
+    QuoteDetailComponent,
+    CreateQuoteFormComponent,
+    CreateQuoteSignalFormComponent,
+  ],
   templateUrl: './quotes-page.component.html',
   styleUrl: './quotes-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +48,10 @@ export class QuotesPageComponent implements OnInit {
 
   /** The ?quote= query param, bound by withComponentInputBinding(). Raw string: may be anything. */
   readonly quoteParam = input<string | undefined>(undefined, { alias: 'quote' });
+
+  /** Day 14 comparison toggle: ?form=signal opens the Signal Forms version of the add dialog. */
+  readonly formParam = input<string | undefined>(undefined, { alias: 'form' });
+  protected readonly useSignalForm = computed(() => this.formParam() === 'signal');
 
   /** null = no detail open. Otherwise the parsed id (NaN for junk; the detail shows "not found"). */
   protected readonly selectedId = computed<number | null>(() => {
