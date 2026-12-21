@@ -1,0 +1,29 @@
+<article class="relative flex h-full flex-col rounded-3xl border p-7 sm:p-8" [class]="theme().card">
+  <button
+    type="button"
+    (click)="remove.emit(quote().id)"
+    class="absolute top-5 right-5 grid size-12 place-items-center rounded-xl text-slate-700 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+    [class]="theme().button"
+    [attr.aria-label]="'Delete quote by ' + quote().author"
+  >
+    <svg viewBox="0 0 24 24" class="size-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+    </svg>
+  </button>
+
+  <svg viewBox="0 0 32 24" class="mt-4 h-11 w-15" [class]="theme().icon" fill="currentColor" aria-hidden="true">
+    <path d="M12 0C5 2 0 8 0 17a7 7 0 1 0 7-7c.5-3.4 2.8-5.9 6-7.3Z" />
+    <path d="M30 0c-7 2-12 8-12 17a7 7 0 1 0 7-7c.5-3.4 2.8-5.9 6-7.3Z" />
+  </svg>
+
+  <blockquote class="mt-7 text-xl leading-snug sm:text-2xl xl:text-[1.625rem] font-medium text-slate-900 break-words">
+    {{ quote().text }}
+  </blockquote>
+
+  <footer class="mt-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <p class="min-w-0 text-lg break-words text-slate-600">— {{ quote().author }}</p>
+    <time class="shrink-0 text-sm text-slate-500" [attr.datetime]="quote().createdAt">
+      {{ quote().createdAt | date: 'mediumDate' }}
+    </time>
+  </footer>
+</article>

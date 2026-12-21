@@ -1,0 +1,22 @@
+<label class="relative block">
+  <span class="sr-only">Search quotes</span>
+  <svg
+    viewBox="0 0 24 24"
+    class="pointer-events-none absolute top-1/2 left-5 size-6 -translate-y-1/2 text-slate-500"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+  <input
+    type="search"
+    [value]="term()"
+    (input)="onInput($event)"
+    placeholder="Search by author or quote..."
+    class="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-4 pr-4 pl-14 text-base sm:text-lg text-slate-900 placeholder:text-slate-500 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100 focus:outline-none"
+  />
+</label>

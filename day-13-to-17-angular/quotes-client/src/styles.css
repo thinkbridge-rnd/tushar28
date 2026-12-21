@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+/* Pastel card palette from the design reference, exposed as Tailwind colour utilities
+   (bg-lavender-50, text-mint-400, ...). */
+@theme {
+  --color-lavender-50: #f2effd;
+  --color-lavender-100: #e6e1fa;
+  --color-lavender-200: #dfd8f7;
+  --color-lavender-400: #8f80e6;
+
+  --color-cream-50: #fef5e3;
+  --color-cream-100: #fbe9c6;
+  --color-cream-200: #f7e1b4;
+  --color-cream-400: #efbd62;
+
+  --color-mint-50: #eaf6ef;
+  --color-mint-100: #d9eee2;
+  --color-mint-200: #cce7d6;
+  --color-mint-400: #6cb68a;
+
+  --color-powder-50: #e5effd;
+  --color-powder-100: #d3e4fb;
+  --color-powder-200: #c6dbf7;
+  --color-powder-400: #5a8edc;
+
+  --color-blush-50: #fde8ef;
+  --color-blush-100: #fad5e1;
+  --color-blush-200: #f5cbd9;
+  --color-blush-400: #df7795;
+}

@@ -1,0 +1,26 @@
+<header class="grid grid-cols-[1fr_auto] items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
+  <a href="/" class="flex items-center gap-3 justify-self-start" aria-label="QuoteHub home">
+    <span class="grid size-12 place-items-center rounded-2xl sm:size-14 bg-indigo-600 text-white shadow-sm shadow-indigo-600/30">
+      <svg viewBox="0 0 32 24" class="h-5 w-7 sm:h-6 sm:w-8" fill="currentColor" aria-hidden="true">
+        <path d="M12 0C5 2 0 8 0 17a7 7 0 1 0 7-7c.5-3.4 2.8-5.9 6-7.3Z" />
+        <path d="M30 0c-7 2-12 8-12 17a7 7 0 1 0 7-7c.5-3.4 2.8-5.9 6-7.3Z" />
+      </svg>
+    </span>
+    <span class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">QuoteHub</span>
+  </a>
+
+  <h1 class="order-last col-span-2 text-center text-3xl font-extrabold tracking-tight text-slate-900 sm:order-none sm:col-span-1 sm:text-5xl">
+    Quotes
+  </h1>
+
+  <button
+    type="button"
+    (click)="addQuote.emit()"
+    class="inline-flex items-center gap-2 justify-self-end rounded-xl bg-indigo-600 px-4 py-2.5 text-base font-medium text-white shadow-sm shadow-indigo-600/30 transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:px-6 sm:py-3.5 sm:text-lg"
+  >
+    <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+    Add Quote
+  </button>
+</header>
