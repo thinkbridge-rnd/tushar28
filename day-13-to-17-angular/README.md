@@ -1,0 +1,25 @@
+# Days 13–17: Angular (QuoteHub)
+
+This is one Angular 21 app, [`quotes-client/`](quotes-client/), extended assignment by assignment instead of copied each day. Each assignment is a branch with a pull request into `main`, so its diff shows only what that task changed. Each has a write-up in [`docs/`](docs/).
+
+| Day | Assignment | Branch | Write-up |
+|---|---|---|---|
+| 13 | Signals + zoneless + standalone | `day-13-signals-zoneless` | [day-13-signals-zoneless.md](docs/day-13-signals-zoneless.md) |
+
+**Stack:**
+- Angular 21: standalone components, zoneless, signals
+- Tailwind CSS v4
+- The Week-1 Quotes API in [`day-1/piece2/QuotesApi`](../day-1/piece2/QuotesApi)
+
+## Run it
+
+```bash
+# 1. API: http://localhost:5139
+cd day-1/piece2/QuotesApi
+dotnet run --launch-profile http
+
+# 2. App: http://localhost:4200 (/api is proxied to the API by proxy.conf.json)
+cd day-13-to-17-angular/quotes-client
+npm install
+npx ng serve
+```

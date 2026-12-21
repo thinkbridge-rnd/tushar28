@@ -28,6 +28,8 @@ export class QuoteCardComponent {
   readonly quote = input.required<Quote>();
   /** Position in the list; picks the pastel colour (lavender, cream, mint, blue, pink, repeat). */
   readonly index = input<number>(0);
+  /** True while this quote's DELETE is in flight: disables the button and shows a spinner. */
+  readonly busy = input<boolean>(false);
   readonly remove = output<number>();
 
   protected readonly theme = computed(() => THEMES[this.index() % THEMES.length]);
