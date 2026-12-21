@@ -5,6 +5,7 @@ This is one Angular 21 app, [`quotes-client/`](quotes-client/), extended assignm
 | Day | Assignment | Branch | Write-up |
 |---|---|---|---|
 | 13 | Signals + zoneless + standalone | `day-13-signals-zoneless` | [day-13-signals-zoneless.md](docs/day-13-signals-zoneless.md) |
+| 13 | A real component from a spec: list + detail | `day-13-list-detail` | [day-13-list-detail.md](docs/day-13-list-detail.md) |
 
 **Stack:**
 - Angular 21: standalone components, zoneless, signals

@@ -53,7 +53,9 @@
                 [quote]="quote"
                 [index]="i"
                 [busy]="store.deletingIds().has(quote.id)"
+                [selected]="quote.id === selectedId()"
                 (remove)="deleteQuote($event)"
+                (open)="openDetail($event)"
               />
             </li>
           }
@@ -124,6 +126,17 @@
     }
   </main>
 </div>
+
+@let detailId = selectedId();
+@if (detailId !== null) {
+  <app-quote-detail
+    [quoteId]="detailId"
+    [previousId]="previousId()"
+    [nextId]="nextId()"
+    (closed)="closeDetail()"
+    (navigate)="stepDetail($event)"
+  />
+}
 
 @if (isAddOpen()) {
   <div
