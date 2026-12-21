@@ -678,7 +678,11 @@ closes and focus is back on Add Quote. Inside the dialog, Tab cycles Quote →
 Author → Cancel → Save quote → Quote, and Shift+Tab runs the other way. **Esc**
 closes the dialog, except while saving.
 
-### Screen reader / axe
+### axe and the accessibility tree
+
+The exercise allows a screen reader **or** axe. I used axe, plus Chrome's
+accessibility tree (what a screen reader reads from), instead of a live screen
+reader.
 
 - **axe-core:** **0 violations** in three states: freshly opened, empty-submit
   errors, and the server-500 alert.
@@ -688,8 +692,11 @@ closes the dialog, except while saving.
   and both ids exist in the DOM (checked). When there is no error, the
   description is only the counter: the error id is never referenced while its
   element is absent.
-- **NVDA:** _to do (me): one pass with NVDA + Chrome over empty submit, the 500
-  alert and "Saving quote…"._
+- **Live regions:** the server error is a `role="alert"` (step 10/11 text above),
+  and "Saving quote…" is written into a `role="status"` region that is always in
+  the DOM (step 8), so both are announced when they change.
+- **Not done:** a pass with a real screen reader (NVDA / Narrator). These checks
+  show what is exposed to one, not how a particular reader speaks it.
 
 ### The bug I caught: Tab leaves the "modal" dialog
 
