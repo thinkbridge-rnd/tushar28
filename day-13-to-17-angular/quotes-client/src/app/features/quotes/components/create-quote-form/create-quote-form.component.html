@@ -1,0 +1,131 @@
+<!--
+  Native modal <dialog>: showModal() puts it in the top layer and makes the page behind it inert.
+  onKeydown wraps Tab inside it (inert alone lets Tab leave for the browser UI) and handles Esc,
+  so closing can be refused while the POST is in flight.
+-->
+<dialog
+  #dialog
+  aria-labelledby="add-quote-title"
+  aria-describedby="add-quote-required-note"
+  class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl bg-white p-0 shadow-xl backdrop:bg-slate-900/40 backdrop:backdrop-blur-sm"
+  (click)="onDialogClick($event)"
+  (keydown)="onKeydown($event)"
+>
+  <form novalidate class="p-6 sm:p-8" [formGroup]="form" [attr.aria-busy]="saving()" (ngSubmit)="save()">
+    <h2 id="add-quote-title" class="text-xl font-bold text-slate-900">Add a quote</h2>
+    <p id="add-quote-required-note" class="mt-1 text-sm text-slate-500">Both fields are required.</p>
+
+    <!-- Quote text -->
+    <div class="mt-5">
+      <label for="quote-text" class="text-sm font-medium text-slate-700">
+        Quote <span class="font-normal text-slate-500">(required)</span>
+      </label>
+      <textarea
+        id="quote-text"
+        rows="4"
+        #textInput
+        formControlName="text"
+        aria-required="true"
+        [readonly]="saving()"
+        [attr.aria-invalid]="textError() ? 'true' : null"
+        [attr.aria-describedby]="textError() ? 'quote-text-error quote-text-count' : 'quote-text-count'"
+        placeholder="Dream big, work hard, stay focused."
+        class="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-900 placeholder:text-slate-400 read-only:opacity-60 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100 focus:outline-none aria-invalid:border-rose-500 aria-invalid:focus:ring-rose-100"
+      ></textarea>
+      <div class="mt-1 flex items-start gap-3">
+        @if (textError(); as message) {
+          <p id="quote-text-error" class="flex items-start gap-1.5 text-sm text-rose-700">
+            <svg viewBox="0 0 20 20" class="mt-0.5 size-4 shrink-0" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+            </svg>
+            {{ message }}
+          </p>
+        }
+        <!-- Not a live region: it would announce on every keystroke. Read as the field's description. -->
+        <p
+          id="quote-text-count"
+          class="ml-auto shrink-0 text-xs"
+          [class.text-slate-500]="textLength() <= maxTextLength"
+          [class.text-rose-700]="textLength() > maxTextLength"
+        >
+          {{ textLength() }} of {{ maxTextLength }} characters
+        </p>
+      </div>
+    </div>
+
+    <!-- Author -->
+    <div class="mt-2">
+      <label for="quote-author" class="text-sm font-medium text-slate-700">
+        Author <span class="font-normal text-slate-500">(required)</span>
+      </label>
+      <input
+        id="quote-author"
+        type="text"
+        autocomplete="off"
+        #authorInput
+        formControlName="author"
+        aria-required="true"
+        [readonly]="saving()"
+        [attr.aria-invalid]="authorError() ? 'true' : null"
+        [attr.aria-describedby]="authorError() ? 'quote-author-error quote-author-count' : 'quote-author-count'"
+        placeholder="Who said it?"
+        class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-900 placeholder:text-slate-400 read-only:opacity-60 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100 focus:outline-none aria-invalid:border-rose-500 aria-invalid:focus:ring-rose-100"
+      />
+      <div class="mt-1 flex items-start gap-3">
+        @if (authorError(); as message) {
+          <p id="quote-author-error" class="flex items-start gap-1.5 text-sm text-rose-700">
+            <svg viewBox="0 0 20 20" class="mt-0.5 size-4 shrink-0" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+            </svg>
+            {{ message }}
+          </p>
+        }
+        <p
+          id="quote-author-count"
+          class="ml-auto shrink-0 text-xs"
+          [class.text-slate-500]="authorLength() <= maxAuthorLength"
+          [class.text-rose-700]="authorLength() > maxAuthorLength"
+        >
+          {{ authorLength() }} of {{ maxAuthorLength }} characters
+        </p>
+      </div>
+    </div>
+
+    <!-- Server error / API down. Everything typed is kept; Save again is the retry. -->
+    @if (formError(); as message) {
+      <div role="alert" class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-slate-700">
+        <p class="font-medium text-rose-800">Couldn't save the quote.</p>
+        <p class="mt-0.5">{{ message }}</p>
+      </div>
+    }
+
+    <!-- Always in the DOM, so the change to "Saving quote…" is announced. -->
+    <p role="status" class="sr-only">{{ saving() ? 'Saving quote…' : '' }}</p>
+
+    <div class="mt-7 flex justify-end gap-3">
+      <!-- aria-disabled, not disabled: a disabled button drops keyboard focus to <body>. -->
+      <button
+        type="button"
+        (click)="requestClose()"
+        [attr.aria-disabled]="saving() ? 'true' : null"
+        class="rounded-xl border border-slate-200 px-4 py-2.5 font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [attr.aria-disabled]="saving() ? 'true' : null"
+        class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      >
+        @if (saving()) {
+          <svg viewBox="0 0 24 24" class="size-4 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 3a9 9 0 1 0 9 9" />
+          </svg>
+          Saving…
+        } @else {
+          Save quote
+        }
+      </button>
+    </div>
+  </form>
+</dialog>

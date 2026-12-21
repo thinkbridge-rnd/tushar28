@@ -8,7 +8,10 @@ export const PAGE_SIZE = 6;
 const SEARCH_STORAGE_KEY = 'quotehub.search';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
-export type AddResult = { ok: true } | { ok: false; message: string };
+/** Server validation messages per form field, from a 400 ValidationProblem. */
+export type QuoteFieldErrors = Partial<Record<keyof NewQuote, string[]>>;
+/** On failure: field errors go next to their field; `message` (if any) is for the whole form. */
+export type AddResult = { ok: true } | { ok: false; fieldErrors: QuoteFieldErrors; message: string | null };
 export type RemoveResult = { outcome: 'deleted' | 'already-gone' } | { outcome: 'failed'; message: string };
 
 /**
@@ -111,18 +114,21 @@ export class QuoteStore {
     this._searchTerm.set(term);
   }
 
-  /** POST, then show page 1, where the API puts the newest quote. */
+  /**
+   * POST, then show page 1, where the API puts the newest quote.
+   * Values are trimmed first: the API's [StringLength] counts the RAW string, so " x…x " with
+   * 1000 characters inside would be rejected although Quote.Create would accept it trimmed.
+   * Validation (both fields required, length limits) belongs to the form; the API re-checks it.
+   */
   async add(input: NewQuote): Promise<AddResult> {
-    if (this._saving()) return { ok: false, message: 'A quote is already being saved.' };
-    const text = input.text.trim();
-    if (!text) return { ok: false, message: 'Quote text is required.' };
-    const author = input.author.trim() || 'Unknown';
+    if (this._saving()) return { ok: false, fieldErrors: {}, message: 'A quote is already being saved.' };
+    const quote: NewQuote = { author: input.author.trim(), text: input.text.trim() };
 
     this._saving.set(true);
     try {
-      await firstValueFrom(this.api.create({ author, text }));
+      await firstValueFrom(this.api.create(quote));
     } catch (error) {
-      return { ok: false, message: describeError(error) };
+      return { ok: false, ...splitAddError(error) };
     } finally {
       this._saving.set(false);
     }
@@ -191,6 +197,26 @@ function isUnreachable(error: HttpErrorResponse): boolean {
   if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) return true;
   const contentType = error.headers.get('Content-Type') ?? '';
   return error.status === 500 && !contentType.includes('application/problem+json');
+}
+
+/**
+ * POST /api/quotes 400s are ValidationProblem bodies keyed by the C# property name:
+ * { "errors": { "Author": [...], "Text": [...] } } (PascalCase, checked against the real API).
+ * Keys are matched case-insensitively so a camelCase serializer change doesn't drop them;
+ * a key that is not a form field is shown as a form-level message instead of being lost.
+ */
+function splitAddError(error: unknown): { fieldErrors: QuoteFieldErrors; message: string | null } {
+  if (!(error instanceof HttpErrorResponse && error.status === 400 && isValidationProblem(error.error))) {
+    return { fieldErrors: {}, message: describeError(error) };
+  }
+  const fieldErrors: QuoteFieldErrors = {};
+  const unmatched: string[] = [];
+  for (const [key, messages] of Object.entries(error.error.errors)) {
+    const field = key.toLowerCase();
+    if (field === 'author' || field === 'text') fieldErrors[field] = messages;
+    else unmatched.push(...messages);
+  }
+  return { fieldErrors, message: unmatched.length > 0 ? unmatched.join(' ') : null };
 }
 
 interface ValidationProblem {

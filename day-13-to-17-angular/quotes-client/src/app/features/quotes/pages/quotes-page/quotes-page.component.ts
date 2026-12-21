@@ -2,7 +2,6 @@ import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -10,11 +9,10 @@ import {
   inject,
   input,
   signal,
-  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { QUOTE_AUTHOR_MAX_LENGTH, QUOTE_TEXT_MAX_LENGTH } from '../../../../core/models/quote.model';
 import { ToastService } from '../../../../core/toast/toast.service';
+import { CreateQuoteFormComponent } from '../../components/create-quote-form/create-quote-form.component';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { QuoteCardComponent } from '../../components/quote-card/quote-card.component';
 import { QuoteDetailComponent } from '../../components/quote-detail/quote-detail.component';
@@ -25,7 +23,7 @@ type ViewState = 'loading' | 'error' | 'empty' | 'no-results' | 'list';
 
 @Component({
   selector: 'app-quotes-page',
-  imports: [NavbarComponent, QuoteSearchComponent, QuoteCardComponent, QuoteDetailComponent],
+  imports: [NavbarComponent, QuoteSearchComponent, QuoteCardComponent, QuoteDetailComponent, CreateQuoteFormComponent],
   templateUrl: './quotes-page.component.html',
   styleUrl: './quotes-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,8 +61,6 @@ export class QuotesPageComponent implements OnInit {
     return i >= 0 && i < list.length - 1 ? list[i + 1].id : null;
   });
 
-  protected readonly maxTextLength = QUOTE_TEXT_MAX_LENGTH;
-  protected readonly maxAuthorLength = QUOTE_AUTHOR_MAX_LENGTH;
   protected readonly skeletons = Array.from({ length: PAGE_SIZE }, (_, i) => i);
 
   protected readonly viewState = computed<ViewState>(() => {
@@ -80,44 +76,46 @@ export class QuotesPageComponent implements OnInit {
   protected readonly isRefreshing = computed(() => this.store.status() === 'loading' && this.store.hasLoaded());
   protected readonly showPager = computed(() => this.store.hasPreviousPage() || this.store.hasNextPage());
 
-  // Add-quote dialog (local UI state only).
+  // Add-quote dialog. The form owns its own state; this only opens and closes it.
   protected readonly isAddOpen = signal(false);
-  protected readonly draftText = signal('');
-  protected readonly draftAuthor = signal('');
-  protected readonly addError = signal('');
-  protected readonly canSave = computed(() => this.draftText().trim().length > 0 && !this.store.saving());
-
-  private readonly textArea = viewChild<ElementRef<HTMLTextAreaElement>>('quoteText');
+  /** The button that opened the dialog, so focus can go back to it. Not rendered, so not a signal. */
+  private addTrigger: HTMLElement | null = null;
 
   ngOnInit(): void {
     void this.store.loadPage(1);
   }
 
   protected openAdd(): void {
-    this.draftText.set('');
-    this.draftAuthor.set('');
-    this.addError.set('');
+    this.addTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.isAddOpen.set(true);
-    afterNextRender(() => this.textArea()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected closeAdd(): void {
-    if (this.store.saving()) return; // keep the dialog until the request settles
     this.isAddOpen.set(false);
+    this.restoreFocusAfterAdd();
   }
 
-  protected async saveQuote(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (!this.canSave()) return;
-    this.addError.set('');
-    const result = await this.store.add({ text: this.draftText(), author: this.draftAuthor() });
-    if (result.ok) {
-      this.store.setSearchTerm(''); // the new quote is on page 1; make sure it's visible
-      this.isAddOpen.set(false);
-      this.toast.success('Quote added');
-    } else {
-      this.addError.set(result.message); // stays in the dialog so nothing typed is lost
-    }
+  protected onQuoteCreated(): void {
+    this.store.setSearchTerm(''); // the new quote is on page 1; make sure it's visible
+    this.isAddOpen.set(false);
+    this.toast.success('Quote added');
+    this.restoreFocusAfterAdd();
+  }
+
+  /**
+   * Back to the button that opened the dialog. The empty-state "Add Quote" button is gone once
+   * the first quote exists, so fall back to the navbar's.
+   */
+  private restoreFocusAfterAdd(): void {
+    const trigger = this.addTrigger;
+    this.addTrigger = null;
+    afterNextRender(
+      () => {
+        const target = trigger?.isConnected ? trigger : document.getElementById('add-quote-button');
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected async deleteQuote(id: number): Promise<void> {
@@ -157,9 +155,5 @@ export class QuotesPageComponent implements OnInit {
     } else {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { quote: null }, replaceUrl: true });
     }
-  }
-
-  protected readValue(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLTextAreaElement).value;
   }
 }
