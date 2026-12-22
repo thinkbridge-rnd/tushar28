@@ -18,7 +18,7 @@ against the real API, and catch one thing the agent got wrong.
 | (3) Verification log: loading / error / empty / 4xx as a friendly message | [3. Verification log](#3-verification-log) |
 | The bug I caught and made it fix | [Retries in lockstep (no jitter)](#the-bug-i-caught-retries-fire-in-lockstep) |
 | What breaks if the API contract changes | [What breaks if the contract changes](#what-breaks-if-the-contract-changes) |
-| Screenshots | Reused from Days 13–14 (the screens are unchanged): [Evidence](#evidence) |
+| Screenshots | [Evidence](#evidence): 4 new ([screenshots/day-15-httpclient-interceptors/](screenshots/day-15-httpclient-interceptors/)), the rest reused from Days 13–14 |
 | Full diff | Branch `day-15-httpclient-interceptors` against `main` (commit 1 = test only, commit 2 = client) |
 
 **What was built:** before this change, every component parsed `HttpErrorResponse` itself.
@@ -55,21 +55,29 @@ is true of **400** only. **A 404 has no body**, so the typed error can't depend 
 
 ## Evidence
 
-The interceptors don't change any screen. They change **which request is sent, how
-often, and what message reaches the screens that already exist**. So, like the Day 14
-Signal Forms write-up, this one reuses the earlier screenshots of the same screens. The
-proof for Day 15 is the [browser run log](#browser-run-against-the-real-api-after-the-fix),
-which shows each request, its attempt number and its `Authorization` header.
+The interceptors don't add new screens. They change **which request is sent, how often,
+and what message reaches the screens that already exist**. Where Day 13/14 already has a
+screenshot of the same screen with the same text, it is reused. The **new** screenshots
+below are only the states first seen in Day 15. The full proof is the
+[browser run log](#browser-run-against-the-real-api-after-the-fix), which shows each request,
+its attempt number and its `Authorization` header.
 
-| State in the Day 15 run | Same screen, earlier screenshot | Day 15 text (from the log) |
-| --- | --- | --- |
-| Empty (step 1) | [day-13/empty.png](screenshots/day-13/empty.png) | "No quotes yet. Add the first quote that keeps you going." |
-| Unreachable after 3 attempts (steps 4, 11) | [day-13/error-state-after-fix.png](screenshots/day-13/error-state-after-fix.png) | "Couldn't load quotes. Can't reach the Quotes API. Check that it's running, then try again." |
-| Real 404 on the detail panel (step 7) | [day-13-list-detail/detail-not-found.png](screenshots/day-13-list-detail/detail-not-found.png) | "Quote not found. Quote 2147483647 doesn't exist or has been deleted." |
-| Real POST 400 on the Author field (step 8) | [day-14-reactive-forms/07-server-400.png](screenshots/day-14-reactive-forms/07-server-400.png) | "The field Author must be a string with a minimum length of 1 and a maximum length of 200." |
-| POST 503, not retried (step 9) | [day-14-reactive-forms/09-api-down.png](screenshots/day-14-reactive-forms/09-api-down.png) | "Couldn't save the quote. Can't reach the Quotes API…" |
-| Real list 400 (step 6), the API's 500 (step 5) | the error card in [day-13/error-state-after-fix.png](screenshots/day-13/error-state-after-fix.png), with a different message | "Size must be between 1 and 100." / "The Quotes API failed (500). Please try again." |
-| DELETE 404 (step 10) | the toast seen in [day-13/list-page-1-added-toast.png](screenshots/day-13/list-page-1-added-toast.png), info style | "Quote was already deleted. The list has been refreshed." |
+**New in Day 15** ([screenshots/day-15-httpclient-interceptors/](screenshots/day-15-httpclient-interceptors/)):
+
+| | |
+| --- | --- |
+| ![Six pulsing skeleton cards while the list GETs are held](screenshots/day-15-httpclient-interceptors/02-loading.png) **Loading** (step 2): list GETs held 1.5 s; skeleton with `aria-busy="true"` | ![Couldn't load quotes. Size must be between 1 and 100. Retry](screenshots/day-15-httpclient-interceptors/06-list-400.png) **A real 4xx as a friendly message** (step 6): the real API's `400` ValidationProblemDetails → `kind: 'validation'`, 1 request, not retried |
+| ![Couldn't load quotes. The Quotes API failed (500). Please try again. Retry](screenshots/day-15-httpclient-interceptors/05-server-500.png) **The API's own 500** (step 5): problem+json → `kind: 'server'`, 1 request, not retried | ![Six quote cards; toast: Quote was already deleted. The list has been refreshed.](screenshots/day-15-httpclient-interceptors/09-delete-404.png) **DELETE 404** (step 10): body-less 404 → `kind: 'not-found'` → info toast, not an error |
+
+**Same screen and text as before** (reused):
+
+| State in the Day 15 run | Earlier screenshot |
+| --- | --- |
+| Empty, real `200 []` (step 1) | [day-13/empty.png](screenshots/day-13/empty.png) |
+| Unreachable after 3 attempts; API process really stopped (steps 4, 11) | [day-13/error-state-after-fix.png](screenshots/day-13/error-state-after-fix.png) |
+| Real body-less 404 on the detail panel (step 7) | [day-13-list-detail/detail-not-found.png](screenshots/day-13-list-detail/detail-not-found.png) |
+| Real POST 400 → message on the Author field (step 8) | [day-14-reactive-forms/07-server-400.png](screenshots/day-14-reactive-forms/07-server-400.png) |
+| POST 503, not retried → "Can't reach the Quotes API…" in the form (step 9) | [day-14-reactive-forms/09-api-down.png](screenshots/day-14-reactive-forms/09-api-down.png) |
 
 ## 1. My brief to the agent
 
