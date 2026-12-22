@@ -1,5 +1,4 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,6 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { ApiError } from '../../../../core/http/api-error';
 import { Quote } from '../../../../core/models/quote.model';
 import { describeError } from '../../data/quote-store';
 import { QuotesApi } from '../../data/quotes-api';
@@ -103,7 +103,7 @@ export class QuoteDetailComponent {
       map((quote): DetailState => ({ status: 'ready', quote })),
       catchError((err: unknown) =>
         of<DetailState>(
-          err instanceof HttpErrorResponse && err.status === 404
+          err instanceof ApiError && err.kind === 'not-found'
             ? { status: 'not-found' }
             : { status: 'error', message: describeError(err) },
         ),

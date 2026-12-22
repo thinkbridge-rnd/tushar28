@@ -1,6 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
+import { ApiError } from '../../../core/http/api-error';
 import { NewQuote, Quote } from '../../../core/models/quote.model';
 import { QuotesApi } from './quotes-api';
 
@@ -146,7 +146,7 @@ export class QuoteStore {
         await firstValueFrom(this.api.delete(id));
         result = { outcome: 'deleted' };
       } catch (error) {
-        if (!(error instanceof HttpErrorResponse && error.status === 404)) {
+        if (!(error instanceof ApiError && error.kind === 'not-found')) {
           return { outcome: 'failed', message: describeError(error) };
         }
         result = { outcome: 'already-gone' }; // deleted elsewhere: the goal is met
@@ -177,58 +177,28 @@ function readSavedSearch(): string {
   }
 }
 
-/** Turns an HTTP failure into a sentence a user can act on. */
-export function describeError(error: unknown): string {
-  if (!(error instanceof HttpErrorResponse)) return 'Something went wrong. Please try again.';
-  if (isUnreachable(error)) return "Can't reach the Quotes API. Check that it's running, then try again.";
-  if (error.status === 400 && isValidationProblem(error.error)) {
-    return Object.values(error.error.errors).flat().join(' ');
-  }
-  if (error.status >= 500) return `The Quotes API failed (${error.status}). Please try again.`;
-  return `Request failed (${error.status}).`;
-}
-
 /**
- * The API never answered. Direct calls report status 0; gateways report 502/503/504; the
- * Angular dev proxy reports a bare text/plain 500. The API's own 5xx errors always carry
- * an application/problem+json body (its ExceptionMiddleware), so those are not this case.
+ * The sentence to show for a failed request. HTTP failures arrive as ApiError
+ * (apiErrorInterceptor), whose message is already written for the user.
  */
-function isUnreachable(error: HttpErrorResponse): boolean {
-  if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) return true;
-  const contentType = error.headers.get('Content-Type') ?? '';
-  return error.status === 500 && !contentType.includes('application/problem+json');
+export function describeError(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
 }
 
 /**
- * POST /api/quotes 400s are ValidationProblem bodies keyed by the C# property name:
- * { "errors": { "Author": [...], "Text": [...] } } (PascalCase, checked against the real API).
- * Keys are matched case-insensitively so a camelCase serializer change doesn't drop them;
- * a key that is not a form field is shown as a form-level message instead of being lost.
+ * POST /api/quotes 400: ApiError.fieldErrors, keys already camelCased by the interceptor
+ * (the API sends "Author" / "Text"). A key that is not a form field is shown as a
+ * form-level message instead of being lost.
  */
 function splitAddError(error: unknown): { fieldErrors: QuoteFieldErrors; message: string | null } {
-  if (!(error instanceof HttpErrorResponse && error.status === 400 && isValidationProblem(error.error))) {
+  if (!(error instanceof ApiError && error.kind === 'validation')) {
     return { fieldErrors: {}, message: describeError(error) };
   }
   const fieldErrors: QuoteFieldErrors = {};
   const unmatched: string[] = [];
-  for (const [key, messages] of Object.entries(error.error.errors)) {
-    const field = key.toLowerCase();
-    if (field === 'author' || field === 'text') fieldErrors[field] = messages;
+  for (const [field, messages] of Object.entries(error.fieldErrors)) {
+    if (field === 'author' || field === 'text') fieldErrors[field] = [...messages];
     else unmatched.push(...messages);
   }
   return { fieldErrors, message: unmatched.length > 0 ? unmatched.join(' ') : null };
-}
-
-interface ValidationProblem {
-  errors: Record<string, string[]>;
-}
-
-function isValidationProblem(body: unknown): body is ValidationProblem {
-  return (
-    typeof body === 'object' &&
-    body !== null &&
-    'errors' in body &&
-    typeof (body as { errors: unknown }).errors === 'object' &&
-    (body as { errors: unknown }).errors !== null
-  );
 }
