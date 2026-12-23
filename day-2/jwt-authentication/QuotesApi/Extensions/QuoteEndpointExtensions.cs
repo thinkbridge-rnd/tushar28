@@ -132,7 +132,7 @@ public static class QuoteEndpointExtensions
         .ProducesValidationProblem();
 
 
-        // GET: Get quote by ID (Public)
+        // GET: Get quote by ID (Authentication required: the client's /quotes/:id route is guarded too)
         app.MapGet("/api/quotes/{id:int}", async (
             int id,
             IQuoteRepository repository,
@@ -181,8 +181,10 @@ public static class QuoteEndpointExtensions
         .WithName("GetQuoteById")
         .WithSummary("Get a quote by ID")
         .Produces<QuoteResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status404NotFound)
-        .ProducesValidationProblem();
+        .ProducesValidationProblem()
+        .RequireAuthorization();
 
 
         // DELETE: Delete quote by ID (Authentication required)

@@ -146,6 +146,10 @@ export class QuoteStore {
         await firstValueFrom(this.api.delete(id));
         result = { outcome: 'deleted' };
       } catch (error) {
+        if (error instanceof ApiError && error.kind === 'unauthorized') {
+          // DELETE needs a token; the list is public. Say so, and stay on the list.
+          return { outcome: 'failed', message: 'Sign in to delete quotes.' };
+        }
         if (!(error instanceof ApiError && error.kind === 'not-found')) {
           return { outcome: 'failed', message: describeError(error) };
         }
@@ -191,6 +195,10 @@ export function describeError(error: unknown): string {
  * form-level message instead of being lost.
  */
 function splitAddError(error: unknown): { fieldErrors: QuoteFieldErrors; message: string | null } {
+  if (error instanceof ApiError && error.kind === 'unauthorized') {
+    // POST needs a token; the list is public. Shown in the dialog, which stays open.
+    return { fieldErrors: {}, message: 'Sign in to add quotes.' };
+  }
   if (!(error instanceof ApiError && error.kind === 'validation')) {
     return { fieldErrors: {}, message: describeError(error) };
   }

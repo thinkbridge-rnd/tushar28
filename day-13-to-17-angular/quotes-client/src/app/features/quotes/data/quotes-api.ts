@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { NewQuote, Quote } from '../../../core/models/quote.model';
 
-/** Exact shape of QuoteResponse from the Week-1 API (day-1/piece2/QuotesApi). */
+/** Exact shape of QuoteResponse from the Day-2 JWT API (day-2/jwt-authentication/QuotesApi); same as Day 1. */
 interface QuoteResponse {
   id: number;
   author: string;
@@ -36,7 +36,7 @@ export class QuotesApi {
     return this.http.get<QuoteResponse[]>(this.baseUrl, { params }).pipe(map((list) => list.length > 0));
   }
 
-  /** GET /api/quotes/{id} → 200 QuoteResponse; 404 if unknown or soft-deleted; 400 if id ≤ 0. */
+  /** GET /api/quotes/{id} → 200 QuoteResponse; 401 without a valid token; 404 if unknown; 400 if id ≤ 0. */
   getById(id: number): Observable<Quote> {
     return this.http.get<QuoteResponse>(`${this.baseUrl}/${id}`).pipe(map(toQuote));
   }

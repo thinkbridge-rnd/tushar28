@@ -1,4 +1,3 @@
-import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,13 +9,12 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { CreateQuoteFormComponent } from '../../components/create-quote-form/create-quote-form.component';
 import { CreateQuoteSignalFormComponent } from '../../components/create-quote-signal-form/create-quote-signal-form.component';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { QuoteCardComponent } from '../../components/quote-card/quote-card.component';
-import { QuoteDetailComponent } from '../../components/quote-detail/quote-detail.component';
 import { QuoteSearchComponent } from '../../components/quote-search/quote-search.component';
 import { PAGE_SIZE, QuoteStore } from '../../data/quote-store';
 
@@ -28,7 +26,6 @@ type ViewState = 'loading' | 'error' | 'empty' | 'no-results' | 'list';
     NavbarComponent,
     QuoteSearchComponent,
     QuoteCardComponent,
-    QuoteDetailComponent,
     CreateQuoteFormComponent,
     CreateQuoteSignalFormComponent,
   ],
@@ -41,37 +38,10 @@ export class QuotesPageComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly location = inject(Location);
-  /** True when the open panel's history entry was pushed by openDetail(). Not rendered, so not a signal. */
-  private openedInApp = false;
-
-  /** The ?quote= query param, bound by withComponentInputBinding(). Raw string: may be anything. */
-  readonly quoteParam = input<string | undefined>(undefined, { alias: 'quote' });
 
   /** Day 14 comparison toggle: ?form=signal opens the Signal Forms version of the add dialog. */
   readonly formParam = input<string | undefined>(undefined, { alias: 'form' });
   protected readonly useSignalForm = computed(() => this.formParam() === 'signal');
-
-  /** null = no detail open. Otherwise the parsed id (NaN for junk; the detail shows "not found"). */
-  protected readonly selectedId = computed<number | null>(() => {
-    const raw = this.quoteParam();
-    return raw === undefined || raw === '' ? null : Number(raw);
-  });
-
-  /** Previous / Next in the detail walk the cards the user can see (after search). */
-  private readonly selectedIndex = computed(() =>
-    this.store.filteredQuotes().findIndex((q) => q.id === this.selectedId()),
-  );
-  protected readonly previousId = computed(() => {
-    const i = this.selectedIndex();
-    return i > 0 ? this.store.filteredQuotes()[i - 1].id : null;
-  });
-  protected readonly nextId = computed(() => {
-    const i = this.selectedIndex();
-    const list = this.store.filteredQuotes();
-    return i >= 0 && i < list.length - 1 ? list[i + 1].id : null;
-  });
 
   protected readonly skeletons = Array.from({ length: PAGE_SIZE }, (_, i) => i);
 
@@ -93,8 +63,12 @@ export class QuotesPageComponent implements OnInit {
   /** The button that opened the dialog, so focus can go back to it. Not rendered, so not a signal. */
   private addTrigger: HTMLElement | null = null;
 
+  /**
+   * Coming back from /quotes/:id re-creates this page, but QuoteStore is app-wide and still holds
+   * the page the user left: reload THAT page (the grid stays on screen meanwhile), not page 1.
+   */
   ngOnInit(): void {
-    void this.store.loadPage(1);
+    void this.store.loadPage(this.store.hasLoaded() ? this.store.page() : 1);
   }
 
   protected openAdd(): void {
@@ -145,27 +119,8 @@ export class QuotesPageComponent implements OnInit {
     }
   }
 
-  /** Opening pushes a history entry, so Back closes the panel. */
+  /** /quotes/:id is lazy and guarded: signed out, authGuard sends this to /login instead. */
   protected openDetail(id: number): void {
-    this.openedInApp = true;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { quote: id } });
-  }
-
-  /** Stepping with Previous / Next replaces the entry instead of filling history. */
-  protected stepDetail(id: number): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { quote: id }, replaceUrl: true });
-  }
-
-  /**
-   * Opened from a card: undo that history entry, so Back doesn't re-open what was just closed.
-   * Opened from a link (nothing of ours to go back to): replace ?quote= with the plain list.
-   */
-  protected closeDetail(): void {
-    if (this.openedInApp) {
-      this.openedInApp = false;
-      this.location.back();
-    } else {
-      void this.router.navigate([], { relativeTo: this.route, queryParams: { quote: null }, replaceUrl: true });
-    }
+    void this.router.navigate(['/quotes', id]);
   }
 }

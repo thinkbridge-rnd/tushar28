@@ -1,0 +1,107 @@
+<div class="mx-auto max-w-[90rem] px-4 py-6 sm:px-8 sm:py-8 lg:px-14">
+  <app-navbar heading="Quote" [showAdd]="false" />
+
+  <main class="mx-auto mt-10 max-w-3xl sm:mt-16">
+    <a
+      routerLink="/"
+      class="inline-flex items-center gap-1.5 rounded-lg text-slate-600 transition hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+    >
+      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      Back to quotes
+    </a>
+
+    <section
+      class="mt-6 rounded-3xl border border-slate-200 bg-white px-6 py-10 shadow-sm sm:px-12 sm:py-14"
+      [attr.aria-busy]="loading()"
+    >
+      @if (loading()) {
+        <div class="animate-pulse" aria-label="Loading quote">
+          <div class="h-9 w-14 rounded-lg bg-slate-200"></div>
+          <div class="mt-8 h-7 w-11/12 rounded bg-slate-200"></div>
+          <div class="mt-3 h-7 w-4/5 rounded bg-slate-200"></div>
+          <div class="mt-10 h-5 w-1/3 rounded bg-slate-200"></div>
+          <div class="mt-3 h-4 w-1/2 rounded bg-slate-200"></div>
+        </div>
+      } @else if (error(); as message) {
+        <div class="text-center" role="alert">
+          <h2 class="text-lg font-semibold text-slate-900">Couldn't load this quote</h2>
+          <p class="mt-1 text-slate-600">{{ message }}</p>
+          <button
+            type="button"
+            (click)="retry()"
+            class="mt-6 rounded-xl bg-indigo-600 px-4 py-2 font-medium text-white transition hover:bg-indigo-700"
+          >
+            Retry
+          </button>
+        </div>
+      } @else if (notFound()) {
+        <div class="text-center">
+          <h2 class="text-lg font-semibold text-slate-900">Quote not found</h2>
+          @if (validId()) {
+            <p class="mt-1 text-slate-600">Quote {{ quoteId() }} doesn't exist or has been deleted.</p>
+          } @else {
+            <p class="mt-1 text-slate-600">“{{ id() }}” isn't a valid quote id.</p>
+          }
+          <a
+            routerLink="/"
+            class="mt-6 inline-block rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            Back to quotes
+          </a>
+        </div>
+      } @else if (quote(); as q) {
+        <article>
+          <svg viewBox="0 0 32 24" class="h-11 w-15 text-indigo-300" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5 2 0 8 0 17a7 7 0 1 0 7-7c.5-3.4 2.8-5.9 6-7.3Z" />
+            <path d="M30 0c-7 2-12 8-12 17a7 7 0 1 0 7-7c.5-3.4 2.8-5.9 6-7.3Z" />
+          </svg>
+          <!-- Same view-transition-name as this quote's card: the browser morphs one into the other. -->
+          <blockquote
+            class="mt-7 w-fit text-2xl leading-snug font-medium break-words text-slate-900 sm:text-4xl"
+            [style.view-transition-name]="'quote-' + q.id"
+          >
+            {{ q.text }}
+          </blockquote>
+          <dl class="mt-10 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-slate-600">
+            <dt class="text-sm font-medium text-slate-500">Author</dt>
+            <dd class="min-w-0 break-words text-slate-900">{{ q.author }}</dd>
+            <dt class="text-sm font-medium text-slate-500">Added</dt>
+            <dd>
+              <time [attr.datetime]="q.createdAt">{{ q.createdAt | date: 'medium' }}</time>
+            </dd>
+            <dt class="text-sm font-medium text-slate-500">Id</dt>
+            <dd>#{{ q.id }}</dd>
+          </dl>
+        </article>
+      }
+    </section>
+
+    <nav class="mt-6 flex items-center justify-between gap-3" aria-label="Other quotes">
+      <button
+        type="button"
+        (click)="step(previousId())"
+        [disabled]="previousId() === null"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        Previous
+      </button>
+      <span class="hidden text-xs text-slate-400 sm:block">← → to move, Esc for the list</span>
+      <button
+        type="button"
+        (click)="step(nextId())"
+        [disabled]="nextId() === null"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Next
+        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+    </nav>
+  </main>
+</div>

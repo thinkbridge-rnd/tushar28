@@ -15,8 +15,8 @@ import { toApiError, isUnreachable } from './api-error';
 
 /**
  * Where the access token comes from. Returns null when signed out (no header is sent).
- * Default: sessionStorage['quotehub.accessToken']. The Week-1 API has no auth and ignores the
- * header; an Entra sign-in (MSAL) would provide this instead.
+ * Default: sessionStorage['quotehub.accessToken']. Since Day 16 app.config.ts overrides this with
+ * AuthService.token(), the JWT from POST /api/auth/login (Day-2 API).
  */
 export const ACCESS_TOKEN = new InjectionToken<() => string | null>('ACCESS_TOKEN', {
   providedIn: 'root',
