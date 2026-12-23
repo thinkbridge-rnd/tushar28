@@ -9,6 +9,8 @@ This is one Angular 21 app, [`quotes-client/`](quotes-client/), extended assignm
 | 14 | Reactive forms + accessibility: create a quote | `day-14-reactive-forms` | [day-14-reactive-forms.md](docs/day-14-reactive-forms.md) |
 | 14 | Signal Forms preview: the same form, compared (`?form=signal`) | `day-14-signal-forms` | [day-14-signal-forms.md](docs/day-14-signal-forms.md) |
 | 15 | HttpClient + interceptors: contract test, auth header, retry with backoff, ProblemDetails → typed error | `day-15-httpclient-interceptors` | [day-15-httpclient-interceptors.md](docs/day-15-httpclient-interceptors.md) |
+| 16 | Routing: lazy routes, functional auth guard, `/quotes/:id`, View Transitions | `day-16-routing-guards` | [day-16-routing-lazy-guards.md](docs/day-16-routing-lazy-guards.md) |
+| 16 | State management, signals first: a signal store service, verified, and when to move to NgRx | `day-16-signals-state` | [day-16-signals-state.md](docs/day-16-signals-state.md) |
 
 **Stack:**
 - Angular 21: standalone components, zoneless, signals
