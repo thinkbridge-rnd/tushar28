@@ -120,29 +120,33 @@ detail.
 
 ## 2b. When to move to signal-store / NgRx
 
-**My rule:** stay with a signal service while a feature's state has **one owner**. Move up when
-**several features write the same data** or **react to the same event**.
+The question is how many parts of the app **change** the same data.
 
-1. **Signal service (now).** State belongs to one feature or page. One store writes it; others at
-   most read it, the way the detail store reads the list's quotes. Derived state fits in
-   `computed`. Async is one request per user action. QuoteHub is here: the list store and the
-   detail store each own their own state.
-2. **`@ngrx/signals` signal-store**, when either of these happens:
-   - Two features must **write the same entities and stay in sync**. In this app the trigger
-     would be "edit a quote on the detail page and the list card updates without a reload". At
-     that point the list and detail need one shared, normalized collection (`withEntities`), not
-     two copies.
-   - I'm writing the same status-union / `loading` / `error` / `retry` code in a third store.
-     Then `signalStore` features remove the copy-paste. Two stores (list + detail) is not
-     enough to justify the dependency.
-3. **Classic NgRx (actions, reducers, effects)**, when **many features react to one event**. For
-   example, "quote deleted" must update the list, the detail page, a count and a notification
-   feed. NgRx also earns its cost when I need an auditable history of what happened (DevTools
-   time travel, undo, optimistic updates with rollback across features), or when several teams
-   change the same state and need actions as a contract.
+1. **Signals + a service (what QuoteHub uses now).** Use this while each piece of data belongs
+   to one page. Only that page changes it; other pages may read it.
+   - QuoteHub is here. The list page owns the list and the detail page owns the detail. The
+     detail page only reads from the list.
+2. **NgRx signal-store.** Move to this when two pages start changing the same data and must stay
+   in sync.
+   - In QuoteHub, that would happen if you could edit a quote on the detail page and the list card
+     had to update without a reload.
+   - It also makes sense once I'm writing the same loading / error / retry code in a third store.
+3. **Classic NgRx (actions, reducers, effects).** Move to this when one event has to update many
+   parts of the app at once.
+   - Example: deleting a quote must update the list, the detail page, a counter and
+     notifications.
+   - It's also worth it when I need undo, a history of every change for debugging, or several
+     teams working on the same data.
 
-**Not reasons to switch:** "the app is getting big", "NgRx is the standard", or one complicated
-page. A complicated page is still one owner, so it stays a signal service.
+**Bad reasons to switch:**
+- "The app got big."
+- "Everyone uses NgRx."
+- "This one page is complicated." A complicated page that owns its own data still only needs
+  signals.
+
+**One-line version:** use signals while each piece of data has one owner. Switch to signal-store
+when two pages change the same data, and to NgRx when one event has to update many parts of the
+app.
 
 ## 3. Verification log
 
