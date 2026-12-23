@@ -1,12 +1,15 @@
 /**
- * Characterization test: pins what the Week-1 Quotes API (day-1/piece2/QuotesApi) ACTUALLY
- * returns today, so the Angular client's assumptions fail loudly here when the API changes,
- * not silently in the UI.
+ * Characterization test: pins what the Week-1 Quotes API ACTUALLY returns today, so the
+ * Angular client's assumptions fail loudly here when the API changes, not silently in the UI.
  *
- * Runs against a live API (plain fetch, no Angular):
- *   QUOTES_API_URL=http://localhost:5139 npm run test:contract
+ * Since Day 16 the client talks to the Day-2 JWT API (day-2/jwt-authentication/QuotesApi):
+ * same quote endpoints, plus POST /api/auth/login, and POST / DELETE / GET-by-id need a token.
  *
- * It POSTs two quotes of its own (and soft-deletes them afterwards), so point it at a
+ * Runs against a live API (plain fetch, no Angular). Credentials come from the environment
+ * (the API's SeedUser, from its user secrets), never from this file:
+ *   QUOTES_API_URL=http://localhost:5139 QUOTES_API_EMAIL=… QUOTES_API_PASSWORD=… npm run test:contract
+ *
+ * It POSTs two quotes of its own (and deletes them afterwards), so point it at a
  * throwaway database, not the real quotes.db.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -19,10 +22,18 @@ const PROBLEM_JSON = 'application/problem+json';
 
 type Json = Record<string, unknown>;
 
-async function call(method: string, path: string, body?: unknown) {
+const EMAIL = process.env['QUOTES_API_EMAIL'] ?? '';
+const PASSWORD = process.env['QUOTES_API_PASSWORD'] ?? '';
+/** Set in beforeAll from POST /api/auth/login; sent on every call unless { auth: false }. */
+let accessToken = '';
+
+async function call(method: string, path: string, body?: unknown, options: { auth?: boolean } = {}) {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.auth !== false && accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
   const response = await fetch(`${BASE}${path}`, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
@@ -63,6 +74,11 @@ function expectQuoteShape(value: unknown): void {
 const seeded: Json[] = [];
 
 beforeAll(async () => {
+  if (!EMAIL || !PASSWORD) throw new Error('Set QUOTES_API_EMAIL and QUOTES_API_PASSWORD (the API\'s SeedUser).');
+  const login = await call('POST', '/api/auth/login', { email: EMAIL, password: PASSWORD }, { auth: false });
+  if (login.status !== 200) throw new Error(`Login failed (${login.status}): is the Day-2 API running at ${BASE}?`);
+  accessToken = (login.json as Json)['access_token'] as string;
+
   // Two quotes, oldest first, so the newest-first order can be checked.
   for (const quote of [
     { author: 'Rabindranath Tagore', text: 'You can’t cross the sea merely by standing and staring at the water.' },
@@ -78,7 +94,33 @@ afterAll(async () => {
   for (const quote of seeded) await call('DELETE', `/api/quotes/${quote['id']}`);
 });
 
+describe('POST /api/auth/login (Day 16: AuthService depends on this)', () => {
+  it('200: snake_case keys access_token / refresh_token / expires_in, NOT camelCase', async () => {
+    const res = await call('POST', '/api/auth/login', { email: EMAIL, password: PASSWORD }, { auth: false });
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.json as Json).sort()).toEqual(['access_token', 'expires_in', 'refresh_token']);
+    expect((res.json as Json)['expires_in']).toBe(900);
+  });
+
+  it('the access token is a JWT whose payload has the email and exp the client reads', () => {
+    const payload = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString()) as Json;
+    expect(payload['email']).toBe(EMAIL.trim().toLowerCase());
+    expect(payload['exp']).toBeTypeOf('number');
+  });
+
+  it('wrong password → 401 with an EMPTY body (the login page words this itself)', async () => {
+    const res = await call('POST', '/api/auth/login', { email: EMAIL, password: `${PASSWORD}-wrong` }, { auth: false });
+    expect(res.status).toBe(401);
+    expect(res.text).toBe('');
+  });
+});
+
 describe('GET /api/quotes?page=N&size=N', () => {
+  it('is public: 200 without a token', async () => {
+    const res = await call('GET', '/api/quotes?page=1&size=1', undefined, { auth: false });
+    expect(res.status).toBe(200);
+  });
+
   it('returns a bare JSON array of {id, author, text, createdAt}, newest first, no total count', async () => {
     const res = await call('GET', '/api/quotes?page=1&size=2');
 
@@ -117,6 +159,12 @@ describe('GET /api/quotes?page=N&size=N', () => {
 });
 
 describe('GET /api/quotes/{id}', () => {
+  it('needs a token (RequireAuthorization, Day 16): 401 with an empty body without one', async () => {
+    const res = await call('GET', `/api/quotes/${seeded[0]['id']}`, undefined, { auth: false });
+    expect(res.status).toBe(401);
+    expect(res.text).toBe('');
+  });
+
   it('returns one quote with the same four fields', async () => {
     const res = await call('GET', `/api/quotes/${seeded[0]['id']}`);
     expect(res.status).toBe(200);
@@ -145,10 +193,23 @@ describe('POST /api/quotes', () => {
 
   it('400: ValidationProblemDetails keyed by the C# property name (PascalCase "Author")', async () => {
     expectValidationProblem(
-      await call('POST', '/api/quotes', { author: '', text: 'x' }),
+      await call('POST', '/api/quotes', { author: '', text: 'A perfectly valid quote.' }),
       'Author',
       'Author is required.',
     );
+  });
+
+  it('400: Text needs at least 5 characters in the Day-2 API (Day-1 had no minimum)', async () => {
+    expectValidationProblem(
+      await call('POST', '/api/quotes', { author: 'Someone', text: 'Hi' }),
+      'Text',
+      'The field Text must be a string with a minimum length of 5 and a maximum length of 1000.',
+    );
+  });
+
+  it('401 without a token', async () => {
+    const res = await call('POST', '/api/quotes', { author: 'Someone', text: 'Not allowed.' }, { auth: false });
+    expect(res.status).toBe(401);
   });
 });
 

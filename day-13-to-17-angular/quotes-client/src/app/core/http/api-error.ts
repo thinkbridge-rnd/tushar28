@@ -66,7 +66,7 @@ export function toApiError(error: HttpErrorResponse): ApiError {
     return new ApiError('validation', status, fieldMessages.join(' '), fieldErrors, problem);
   }
   if (status === 401) {
-    return new ApiError('unauthorized', status, 'Your session has expired. Sign in again.', {}, problem);
+    return new ApiError('unauthorized', status, 'Please sign in to continue.', {}, problem);
   }
   if (status === 403) {
     return new ApiError('forbidden', status, "You don't have permission to do that.", {}, problem);

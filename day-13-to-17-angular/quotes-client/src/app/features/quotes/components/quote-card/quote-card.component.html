@@ -2,8 +2,6 @@
   class="relative flex h-88 flex-col overflow-hidden rounded-3xl border p-7 transition sm:p-8"
   [class]="theme().card"
   [class.opacity-60]="busy()"
-  [class.ring-4]="selected()"
-  [class.ring-indigo-200]="selected()"
   [attr.aria-busy]="busy()"
 >
   <!-- Stretched over the whole card, under the Delete button (z-10). -->
@@ -39,8 +37,11 @@
     <path d="M30 0c-7 2-12 8-12 17a7 7 0 1 0 7-7c.5-3.4 2.8-5.9 6-7.3Z" />
   </svg>
 
-  <!-- Fixed-height card: long quotes are clipped to 4 lines with "…". The full text is in the detail panel. -->
-  <blockquote class="mt-7 line-clamp-4 text-xl leading-snug font-medium break-words text-slate-900 sm:text-2xl xl:text-[1.625rem]">
+  <!-- Fixed-height card: long quotes are clipped to 4 lines with "…". The full text is on /quotes/:id.
+       view-transition-name pairs this text with the detail page's quote, so the browser morphs one into the other. -->
+  <blockquote
+    [style.view-transition-name]="'quote-' + quote().id"
+    class="mt-7 line-clamp-4 text-xl leading-snug font-medium break-words text-slate-900 sm:text-2xl xl:text-[1.625rem]">
     {{ quote().text }}
   </blockquote>
 
