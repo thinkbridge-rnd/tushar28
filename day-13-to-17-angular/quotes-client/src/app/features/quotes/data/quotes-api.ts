@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { NewQuote, Quote } from '../../../core/models/quote.model';
 
-/** Exact shape of QuoteResponse from the Day-2 JWT API (day-2/jwt-authentication/QuotesApi); same as Day 1. */
+/** Exact shape of QuoteResponse from the Quotes API (quote_backend); the same since Day 1. */
 interface QuoteResponse {
   id: number;
   author: string;
@@ -14,16 +14,19 @@ interface QuoteResponse {
 
 /**
  * Thin HTTP layer over /api/quotes. No state here; QuoteStore owns that.
- * In development /api is proxied to http://localhost:5139 (proxy.conf.json).
+ * /api goes to quote_proxy: through Static Web Apps when deployed, proxy.conf.json in development.
  */
 @Injectable({ providedIn: 'root' })
 export class QuotesApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/quotes';
 
-  /** GET /api/quotes?page&size, newest first. page ≥ 1, size 1–100. */
-  getPage(page: number, size: number): Observable<Quote[]> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  /**
+   * GET /api/quotes?page&size&search, newest first. page ≥ 1, size 1–100. The API searches every
+   * quote's author and text, ignoring capitals, spaces and punctuation.
+   */
+  getPage(page: number, size: number, search = ''): Observable<Quote[]> {
+    const params = listParams(page, size, search);
     return this.http.get<QuoteResponse[]>(this.baseUrl, { params }).pipe(map((list) => list.map(toQuote)));
   }
 
@@ -31,12 +34,12 @@ export class QuotesApi {
    * The API returns no total count, so "is there a next page?" is answered by asking
    * for the single quote at that zero-based position (page = index + 1, size = 1).
    */
-  hasQuoteAt(index: number): Observable<boolean> {
-    const params = new HttpParams().set('page', index + 1).set('size', 1);
+  hasQuoteAt(index: number, search = ''): Observable<boolean> {
+    const params = listParams(index + 1, 1, search);
     return this.http.get<QuoteResponse[]>(this.baseUrl, { params }).pipe(map((list) => list.length > 0));
   }
 
-  /** GET /api/quotes/{id} → 200 QuoteResponse; 401 without a valid token; 404 if unknown; 400 if id ≤ 0. */
+  /** GET /api/quotes/{id} → 200 QuoteResponse; 401 when signed out; 404 if unknown; 400 if id ≤ 0. */
   getById(id: number): Observable<Quote> {
     return this.http.get<QuoteResponse>(`${this.baseUrl}/${id}`).pipe(map(toQuote));
   }
@@ -46,10 +49,15 @@ export class QuotesApi {
     return this.http.post<QuoteResponse>(this.baseUrl, quote).pipe(map(toQuote));
   }
 
-  /** DELETE /api/quotes/{id} → 204; 404 if the id doesn't exist (or is already deleted). */
+  /** DELETE /api/quotes/{id} → 204; 403 if someone else added it; 404 if the id doesn't exist (or is already deleted). */
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
+}
+
+function listParams(page: number, size: number, search: string): HttpParams {
+  const params = new HttpParams().set('page', page).set('size', size);
+  return search ? params.set('search', search) : params;
 }
 
 function toQuote(response: QuoteResponse): Quote {

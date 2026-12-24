@@ -14,27 +14,27 @@
   </h1>
 
   <div class="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
-    @if (auth.email(); as email) {
+    @if (auth.user(); as user) {
       <!-- Long emails are cut with "…" (tusharsuryaw…); the full address is in the tooltip. -->
       <span
         class="flex min-w-0 items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700"
-        [title]="'Signed in as ' + email"
+        [title]="'Signed in as ' + user.name"
       >
         <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="8" r="4" />
           <path d="M4 21a8 8 0 0 1 16 0" />
         </svg>
         <span class="sr-only">Signed in as</span>
-        <span class="max-w-[7rem] truncate sm:max-w-[10rem]">{{ email }}</span>
+        <span class="max-w-[7rem] truncate sm:max-w-[10rem]">{{ user.name }}</span>
       </span>
-      <button
-        type="button"
-        (click)="logout()"
+      <!-- A full page load: Static Web Apps clears its cookie, then returns to the list. -->
+      <a
+        [href]="auth.signOutUrl()"
         class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
         Logout
-      </button>
-    } @else {
+      </a>
+    } @else if (auth.checked()) {
       <a
         routerLink="/login"
         [queryParams]="signInLink()"

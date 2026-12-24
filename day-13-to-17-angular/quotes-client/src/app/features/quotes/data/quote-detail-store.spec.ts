@@ -2,7 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ACCESS_TOKEN, API_INTERCEPTORS, RETRY_POLICY } from '../../../core/http/interceptors';
+import { API_INTERCEPTORS, RETRY_POLICY } from '../../../core/http/interceptors';
 import { Quote } from '../../../core/models/quote.model';
 import { QuoteDetailStore } from './quote-detail-store';
 import { QuoteStore } from './quote-store';
@@ -17,18 +17,16 @@ const SERVER_500 = { title: 'An unexpected error occurred.', status: 500 };
 describe('QuoteDetailStore', () => {
   let store: QuoteDetailStore;
   let backend: HttpTestingController;
-  /** Stand-in for the list store: only the two signals the detail store reads. */
-  const list = { quotes: signal<Quote[]>([]), filteredQuotes: signal<Quote[]>([]) };
+  /** Stand-in for the list store: only the signal the detail store reads. */
+  const list = { quotes: signal<Quote[]>([]) };
 
   beforeEach(() => {
     list.quotes.set([]);
-    list.filteredQuotes.set([]);
     TestBed.configureTestingModule({
       providers: [
         // The app's real chain, so failures reach the store as ApiError (no retries, no timers).
         provideHttpClient(withInterceptors(API_INTERCEPTORS)),
         provideHttpClientTesting(),
-        { provide: ACCESS_TOKEN, useValue: () => 'test-token' },
         { provide: RETRY_POLICY, useValue: { maxRetries: 0, baseDelayMs: 0, maxDelayMs: 0, random: () => 0 } },
         { provide: QuoteStore, useValue: list },
         QuoteDetailStore,
@@ -107,8 +105,8 @@ describe('QuoteDetailStore', () => {
     expect(store.quote()?.id).toBe(13);
   });
 
-  it('previousId / nextId follow the visible (filtered) list, null at the ends or off-list', () => {
-    list.filteredQuotes.set([QUOTE_12, QUOTE_13, QUOTE_14]);
+  it('previousId / nextId follow the quotes on the list page, null at the ends or off-list', () => {
+    list.quotes.set([QUOTE_12, QUOTE_13, QUOTE_14]);
 
     store.select('13');
     backend.expectOne('/api/quotes/13').flush({ ...QUOTE_13 });

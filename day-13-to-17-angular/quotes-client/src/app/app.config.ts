@@ -1,11 +1,10 @@
-import { ApplicationConfig, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 
 import { routes } from './app.routes';
-import { AuthService } from './core/auth/auth.service';
 import { sessionExpiredInterceptor } from './core/auth/session-expired.interceptor';
-import { ACCESS_TOKEN, API_INTERCEPTORS } from './core/http/interceptors';
+import { API_INTERCEPTORS } from './core/http/interceptors';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -18,15 +17,8 @@ export const appConfig: ApplicationConfig = {
       // view-transition-name (a card and the detail's quote) morph from one page to the other.
       withViewTransitions(),
     ),
-    // Day 15's authInterceptor attaches whatever this returns; now it's the signed-in JWT.
-    {
-      provide: ACCESS_TOKEN,
-      useFactory: () => {
-        const auth = inject(AuthService);
-        return () => auth.token();
-      },
-    },
-    // 401 → sign out and go to /login (outermost), then Day 15's auth header, retry, ProblemDetails → ApiError.
+    // 401 → forget the user (outermost), then ProblemDetails → ApiError and retry. No auth header:
+    // the browser sends the Static Web Apps session cookie to /api by itself.
     provideHttpClient(withInterceptors([sessionExpiredInterceptor, ...API_INTERCEPTORS])),
   ],
 };

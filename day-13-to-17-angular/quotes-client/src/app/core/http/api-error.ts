@@ -52,7 +52,7 @@ export class ApiError extends Error {
   }
 }
 
-const UNREACHABLE_MESSAGE = "Can't reach the Quotes API. Check that it's running, then try again.";
+const UNREACHABLE_MESSAGE = "Can't reach the Quotes API right now. Please try again in a moment.";
 
 export function toApiError(error: HttpErrorResponse): ApiError {
   const status = error.status;

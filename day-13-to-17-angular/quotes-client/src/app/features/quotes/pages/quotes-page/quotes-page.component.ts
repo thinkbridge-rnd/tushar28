@@ -50,8 +50,7 @@ export class QuotesPageComponent implements OnInit {
     if (status === 'error') return 'error';
     // Skeleton only before the first successful load; later loads keep the grid visible.
     if (status === 'loading' && !this.store.hasLoaded()) return 'loading';
-    if (this.store.quotes().length === 0) return 'empty';
-    if (this.store.filteredQuotes().length === 0) return 'no-results';
+    if (this.store.quotes().length === 0) return this.store.appliedSearch() ? 'no-results' : 'empty';
     return 'list';
   });
 
@@ -82,7 +81,6 @@ export class QuotesPageComponent implements OnInit {
   }
 
   protected onQuoteCreated(): void {
-    this.store.setSearchTerm(''); // the new quote is on page 1; make sure it's visible
     this.isAddOpen.set(false);
     this.toast.success('Quote added');
     this.restoreFocusAfterAdd();

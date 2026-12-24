@@ -6,37 +6,9 @@ import { toApiError, isUnreachable } from './api-error';
 /*
  * Order (API_INTERCEPTORS, at the bottom): a request runs them first to last; a response or
  * error comes back last to first. So:
- * - auth is innermost: every retry attempt goes through it again and gets the current token;
  * - retry sees the raw HttpErrorResponse (status, headers) to decide whether to try again;
  * - apiError is outermost: it maps only the FINAL failure, after retries are used up.
  */
-
-// ---------- auth header ----------
-
-/**
- * Where the access token comes from. Returns null when signed out (no header is sent).
- * Default: sessionStorage['quotehub.accessToken']. Since Day 16 app.config.ts overrides this with
- * AuthService.token(), the JWT from POST /api/auth/login (Day-2 API).
- */
-export const ACCESS_TOKEN = new InjectionToken<() => string | null>('ACCESS_TOKEN', {
-  providedIn: 'root',
-  factory: () => () => {
-    try {
-      return sessionStorage.getItem('quotehub.accessToken');
-    } catch {
-      return null;
-    }
-  },
-});
-
-/** Our own API only: a bearer token must never go to another origin. */
-const API_PREFIX = '/api/';
-
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = inject(ACCESS_TOKEN)();
-  if (!token || !req.url.startsWith(API_PREFIX) || req.headers.has('Authorization')) return next(req);
-  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
-};
 
 // ---------- retry with backoff ----------
 
@@ -102,4 +74,4 @@ export const apiErrorInterceptor: HttpInterceptorFn = (req, next) =>
   );
 
 /** For withInterceptors() in app.config.ts. The order is part of the design: see the top of this file. */
-export const API_INTERCEPTORS: HttpInterceptorFn[] = [apiErrorInterceptor, retryInterceptor, authInterceptor];
+export const API_INTERCEPTORS: HttpInterceptorFn[] = [apiErrorInterceptor, retryInterceptor];
