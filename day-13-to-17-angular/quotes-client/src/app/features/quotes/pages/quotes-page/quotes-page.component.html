@@ -46,7 +46,7 @@
           [attr.aria-busy]="isRefreshing()"
           aria-label="Quotes"
         >
-          @for (quote of store.filteredQuotes(); track quote.id; let i = $index) {
+          @for (quote of store.quotes(); track quote.id; let i = $index) {
             <li>
               <app-quote-card
                 class="h-full"
@@ -66,8 +66,8 @@
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5M8.5 8.5l5 5M13.5 8.5l-5 5" />
           </svg>
-          <h2 class="mt-4 text-lg font-semibold text-slate-900 break-words">No quotes match “{{ store.searchTerm().trim() }}”</h2>
-          <p class="mt-1 text-slate-600">Search covers the quotes on page {{ store.page() }}. Try another word, or another page.</p>
+          <h2 class="mt-4 text-lg font-semibold text-slate-900 break-words">No quotes match “{{ store.appliedSearch() }}”</h2>
+          <p class="mt-1 text-slate-600">Try fewer words, or part of the author's name.</p>
           <button
             type="button"
             (click)="store.setSearchTerm('')"

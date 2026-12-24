@@ -4,16 +4,17 @@ import { AuthService } from './auth.service';
 
 /**
  * Functional guard for routes that need a signed-in user (/quotes/:id).
- * Signed out or expired → /login?returnUrl=<where they were going>, so login can send them back.
+ * Signed out → /login?returnUrl=<where they were going>, so login can send them back.
  * Returning a UrlTree (not calling navigate) lets the router cancel this navigation and start
  * the redirect as one step. The guard runs BEFORE loadComponent, so a signed-out user never
  * downloads the detail page's chunk.
  *
- * This is for the user's experience only: the API enforces the same rule with RequireAuthorization().
+ * This is for the user's experience only: the proxy behind /api enforces the same rule.
  */
-export const authGuard: CanActivateFn = (_route, state) => {
-  if (inject(AuthService).isAuthenticated()) return true;
-  return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+export const authGuard: CanActivateFn = async (_route, state) => {
+  const router = inject(Router); // before the await: inject() only works synchronously
+  if (await inject(AuthService).isAuthenticated()) return true;
+  return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
 /**

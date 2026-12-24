@@ -5,6 +5,8 @@ import { NewQuote, Quote } from '../../../core/models/quote.model';
 import { QuotesApi } from './quotes-api';
 
 export const PAGE_SIZE = 6;
+/** Wait for a pause in typing, so each keystroke isn't a request. */
+export const SEARCH_DELAY_MS = 300;
 const SEARCH_STORAGE_KEY = 'quotehub.search';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
@@ -29,6 +31,7 @@ export class QuoteStore {
   private readonly _hasLoaded = signal(false);
   private readonly _loadError = signal('');
   private readonly _searchTerm = signal(readSavedSearch());
+  private readonly _appliedSearch = signal('');
   private readonly _saving = signal(false);
   private readonly _deletingIds = signal<ReadonlySet<number>>(new Set());
 
@@ -41,23 +44,12 @@ export class QuoteStore {
   /** True once any page has loaded, so later reloads keep the grid instead of flashing a skeleton. */
   readonly hasLoaded = this._hasLoaded.asReadonly();
   readonly loadError = this._loadError.asReadonly();
+  /** What is in the search box. */
   readonly searchTerm = this._searchTerm.asReadonly();
+  /** The search the quotes on screen are the answer to; behind searchTerm while loading. */
+  readonly appliedSearch = this._appliedSearch.asReadonly();
   readonly saving = this._saving.asReadonly();
   readonly deletingIds = this._deletingIds.asReadonly();
-
-  /**
-   * Derived from two signals: re-evaluates when the page of quotes changes (load/add/delete)
-   * or when the search term changes. The API has no search parameter, so this filters
-   * the quotes on the current page only.
-   */
-  readonly filteredQuotes = computed<Quote[]>(() => {
-    const term = this._searchTerm().trim().toLowerCase();
-    const quotes = this._quotes();
-    if (!term) return quotes;
-    return quotes.filter(
-      (q) => q.text.toLowerCase().includes(term) || q.author.toLowerCase().includes(term),
-    );
-  });
 
   /** Side effect: remember the search term across reloads. */
   private readonly persistSearch = effect(() => {
@@ -72,14 +64,16 @@ export class QuoteStore {
   /** Incremented per load; a response whose number is no longer current is dropped. */
   private loadSequence = 0;
   private requestedPage = 1;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   async loadPage(page: number): Promise<void> {
     const sequence = ++this.loadSequence;
     this.requestedPage = page;
+    const search = this._searchTerm().trim();
     this._status.set('loading');
     try {
       const [quotes, hasNextPage] = await firstValueFrom(
-        forkJoin([this.api.getPage(page, PAGE_SIZE), this.api.hasQuoteAt(page * PAGE_SIZE)]),
+        forkJoin([this.api.getPage(page, PAGE_SIZE, search), this.api.hasQuoteAt(page * PAGE_SIZE, search)]),
       );
       if (sequence !== this.loadSequence) return; // a newer load started; ignore this one
       if (quotes.length === 0 && page > 1) {
@@ -88,6 +82,7 @@ export class QuoteStore {
       }
       this._quotes.set(quotes);
       this._page.set(page);
+      this._appliedSearch.set(search);
       this._hasNextPage.set(hasNextPage);
       this._hasLoaded.set(true);
       this._status.set('ready');
@@ -110,8 +105,12 @@ export class QuoteStore {
     return this.loadPage(Math.max(1, this._page() - 1));
   }
 
+  /** Searches all quotes, from page 1. Clearing the box takes effect at once. */
   setSearchTerm(term: string): void {
+    if (term === this._searchTerm()) return;
     this._searchTerm.set(term);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.loadPage(1), term.trim() ? SEARCH_DELAY_MS : 0);
   }
 
   /**
@@ -132,6 +131,8 @@ export class QuoteStore {
     } finally {
       this._saving.set(false);
     }
+    clearTimeout(this.searchTimer);
+    this._searchTerm.set(''); // the new quote is on page 1; make sure a search doesn't hide it
     void this.loadPage(1);
     return { ok: true };
   }
@@ -147,8 +148,11 @@ export class QuoteStore {
         result = { outcome: 'deleted' };
       } catch (error) {
         if (error instanceof ApiError && error.kind === 'unauthorized') {
-          // DELETE needs a token; the list is public. Say so, and stay on the list.
+          // DELETE needs sign-in; the list is public. Say so, and stay on the list.
           return { outcome: 'failed', message: 'Sign in to delete quotes.' };
+        }
+        if (error instanceof ApiError && error.kind === 'forbidden') {
+          return { outcome: 'failed', message: 'You can only delete quotes you added.' };
         }
         if (!(error instanceof ApiError && error.kind === 'not-found')) {
           return { outcome: 'failed', message: describeError(error) };
@@ -196,7 +200,7 @@ export function describeError(error: unknown): string {
  */
 function splitAddError(error: unknown): { fieldErrors: QuoteFieldErrors; message: string | null } {
   if (error instanceof ApiError && error.kind === 'unauthorized') {
-    // POST needs a token; the list is public. Shown in the dialog, which stays open.
+    // POST needs sign-in; the list is public. Shown in the dialog, which stays open.
     return { fieldErrors: {}, message: 'Sign in to add quotes.' };
   }
   if (!(error instanceof ApiError && error.kind === 'validation')) {

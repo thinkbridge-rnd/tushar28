@@ -1,0 +1,156 @@
+name: QuoteHub (Day 17)
+
+# Pull requests: build and test only. Pushes to main: build, test, then deploy to Azure.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "day-13-to-17-angular/**"
+      - "!day-13-to-17-angular/**/*.md"
+      - "!day-13-to-17-angular/docs/**"
+      - ".github/workflows/quotehub-deploy.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "day-13-to-17-angular/**"
+      - ".github/workflows/quotehub-deploy.yml"
+  workflow_dispatch:
+
+# Never cancel a half-finished deployment; the next one waits.
+concurrency:
+  group: quotehub-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: day-13-to-17-angular
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: day-13-to-17-angular/quotes-client/package-lock.json
+
+      - name: Build the API and the proxy
+        run: |
+          (cd quote_backend && dotnet build -c Release)
+          (cd quote_proxy && dotnet build -c Release)
+
+      - name: Install the client's packages
+        working-directory: day-13-to-17-angular/quotes-client
+        run: npm ci
+
+      - name: Unit tests
+        working-directory: day-13-to-17-angular/quotes-client
+        run: npx ng test --watch=false
+
+      - name: Contract tests (real proxy and API, throwaway SQLite database)
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+        run: |
+          # A test token signed with a key generated on this runner. The deployed API rejects it.
+          token=$(cd quote_backend && dotnet user-jwts create --name proxy \
+            --audience 55d5b075-ef95-4163-b68c-a2c608d2d8a5 --claim roles=Quotes.ReadWrite --output token)
+          (cd quote_backend && ASPNETCORE_URLS=http://localhost:5139 dotnet run -c Release --no-build --no-launch-profile) &
+          (cd quote_proxy && ASPNETCORE_URLS=http://localhost:5140 QuotesApi__DevToken="$token" dotnet run -c Release --no-build --no-launch-profile) &
+          curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:5140/api/quotes
+          cd quotes-client && npm run test:contract
+
+      - name: Build the site
+        working-directory: day-13-to-17-angular/quotes-client
+        run: npx ng build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: day-13-to-17-angular/quotes-client/dist/quotes-client/browser
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Azure
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # lets this job prove to Entra which repo and branch it runs for
+    env:
+      RESOURCE_GROUP: rg-quotehub
+      REGISTRY: crp6x2sd2us3awy
+      SITE: swa-quotehub
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+
+      # OIDC: these are ids, not secrets. No password or key is stored in GitHub.
+      - uses: azure/login@v3
+        with:
+          client-id: 88e11a67-8f38-4f9b-a12a-9a815d304dd7
+          tenant-id: eb85a180-65fd-4801-8443-0207a211d625
+          subscription-id: 7ea40de2-d544-427b-a61d-104d4732ce44
+
+      - name: Push the images
+        run: |
+          token=$(az acr login --name "$REGISTRY" --expose-token --query accessToken -o tsv)
+          echo "::add-mask::$token"
+          export DOTNET_CONTAINER_REGISTRY_UNAME=00000000-0000-0000-0000-000000000000
+          export DOTNET_CONTAINER_REGISTRY_PWORD=$token
+          for app in quote_backend quote_proxy; do
+            (cd "$app" && dotnet publish -c Release --os linux --arch x64 -t:PublishContainer \
+              -p:ContainerRegistry="$REGISTRY.azurecr.io" -p:ContainerImageTag="$GITHUB_SHA")
+          done
+
+      # Database migrations are not run here: this identity has no access to the database.
+      - name: Update the Container Apps
+        run: |
+          for app in quote-backend quote-proxy; do
+            az containerapp update --resource-group "$RESOURCE_GROUP" --name "ca-$app" \
+              --image "$REGISTRY.azurecr.io/$app:$GITHUB_SHA" --query properties.latestRevisionName -o tsv
+          done
+
+      - name: Publish the site
+        run: |
+          SWA_CLI_DEPLOYMENT_TOKEN=$(az staticwebapp secrets list --resource-group "$RESOURCE_GROUP" --name "$SITE" --query properties.apiKey -o tsv)
+          echo "::add-mask::$SWA_CLI_DEPLOYMENT_TOKEN"
+          export SWA_CLI_DEPLOYMENT_TOKEN
+          npx -y @azure/static-web-apps-cli@2.1.0 deploy "$GITHUB_WORKSPACE/site" --env production
+
+      - name: Smoke test the live site
+        run: |
+          app_url() { echo "https://$(az containerapp show -g "$RESOURCE_GROUP" -n "$1" --query properties.configuration.ingress.fqdn -o tsv)"; }
+          site_url="https://$(az staticwebapp show -g "$RESOURCE_GROUP" -n "$SITE" --query defaultHostname -o tsv)"
+          bash infra/smoke-test.sh "$site_url" "$(app_url ca-quote-proxy)" "$(app_url ca-quote-backend)"

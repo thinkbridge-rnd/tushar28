@@ -50,15 +50,15 @@ export class QuoteDetailStore {
 
   /** Previous / Next walk the cards the user was looking at. Opened from a link: both null. */
   private readonly listIndex = computed(() =>
-    this.list.filteredQuotes().findIndex((q) => q.id === this._quoteId()),
+    this.list.quotes().findIndex((q) => q.id === this._quoteId()),
   );
   readonly previousId = computed(() => {
     const i = this.listIndex();
-    return i > 0 ? this.list.filteredQuotes()[i - 1].id : null;
+    return i > 0 ? this.list.quotes()[i - 1].id : null;
   });
   readonly nextId = computed(() => {
     const i = this.listIndex();
-    const quotes = this.list.filteredQuotes();
+    const quotes = this.list.quotes();
     return i >= 0 && i < quotes.length - 1 ? quotes[i + 1].id : null;
   });
 

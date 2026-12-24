@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders, provideHttpClient, withInterceptors } from '@a
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ApiError } from './api-error';
-import { ACCESS_TOKEN, API_INTERCEPTORS, RETRY_POLICY } from './interceptors';
+import { API_INTERCEPTORS, RETRY_POLICY } from './interceptors';
 
 // Bodies copied from the real API (see contract/quotes-api.contract.spec.ts).
 const PAGE_400 = {
@@ -26,19 +26,16 @@ const LIST_URL = '/api/quotes?page=1&size=6';
 describe('HTTP interceptors (API_INTERCEPTORS, in app.config order)', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
-  let token: string | null;
   /** RETRY_POLICY.random: 0 = the shortest jittered delay (half the exponential one). */
   let randoms: number[];
 
   beforeEach(() => {
     vi.useFakeTimers();
-    token = 'test-token';
     randoms = [];
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors(API_INTERCEPTORS)),
         provideHttpClientTesting(),
-        { provide: ACCESS_TOKEN, useValue: () => token },
         { provide: RETRY_POLICY, useValue: { maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4000, random: () => randoms.shift() ?? 0 } },
       ],
     });
@@ -58,24 +55,6 @@ describe('HTTP interceptors (API_INTERCEPTORS, in app.config order)', () => {
     return result;
   }
 
-  describe('auth header', () => {
-    it('adds Authorization: Bearer <token> to /api/ requests', () => {
-      get(LIST_URL);
-      expect(backend.expectOne(LIST_URL).request.headers.get('Authorization')).toBe('Bearer test-token');
-    });
-
-    it('sends no Authorization header when signed out', () => {
-      token = null;
-      get(LIST_URL);
-      expect(backend.expectOne(LIST_URL).request.headers.has('Authorization')).toBe(false);
-    });
-
-    it('never sends the token to another origin', () => {
-      get('https://example.com/api/quotes');
-      expect(backend.expectOne('https://example.com/api/quotes').request.headers.has('Authorization')).toBe(false);
-    });
-  });
-
   describe('retry with backoff (GET only)', () => {
     it('retries a GET the API never answered, after 250 ms then 500 ms (jitter at 0), and succeeds', () => {
       const result = get(LIST_URL);
@@ -88,9 +67,7 @@ describe('HTTP interceptors (API_INTERCEPTORS, in app.config order)', () => {
       vi.advanceTimersByTime(499);
       backend.expectNone(LIST_URL);
       vi.advanceTimersByTime(1);
-      const third = backend.expectOne(LIST_URL);
-      expect(third.request.headers.get('Authorization')).toBe('Bearer test-token'); // auth runs per attempt
-      third.flush([]);
+      backend.expectOne(LIST_URL).flush([]);
 
       expect(result.value).toEqual([]);
       expect(result.error).toBeUndefined();
@@ -109,7 +86,7 @@ describe('HTTP interceptors (API_INTERCEPTORS, in app.config order)', () => {
       expect(result.error).toBeInstanceOf(ApiError);
       expect((result.error as ApiError).kind).toBe('unreachable');
       expect((result.error as ApiError).message).toBe(
-        "Can't reach the Quotes API. Check that it's running, then try again.",
+        "Can't reach the Quotes API right now. Please try again in a moment.",
       );
     });
 
