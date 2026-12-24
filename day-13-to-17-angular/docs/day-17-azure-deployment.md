@@ -230,8 +230,6 @@ Verification also caught:
   because the backend scales to zero. The page now says "Starting the backend…" when an answer takes
   over 3 seconds; a normal load never shows it.
 
-  ![Starting the backend message above the skeleton cards](screenshots/day-17/backend-starting.png)
-
 ### What breaks if the API changes
 
 | Change | What happens | What catches it |
