@@ -8,6 +8,10 @@
   />
 
   <main class="mt-10 sm:mt-16">
+    @if (store.status() === 'loading') {
+      <app-waking-notice />
+    }
+
     @switch (viewState()) {
       @case ('loading') {
         <ul class="grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3" aria-label="Loading quotes" aria-busy="true">

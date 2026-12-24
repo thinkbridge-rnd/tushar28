@@ -17,6 +17,7 @@
       [attr.aria-busy]="loading()"
     >
       @if (loading()) {
+        <app-waking-notice />
         <div class="animate-pulse" aria-label="Loading quote">
           <div class="h-9 w-14 rounded-lg bg-slate-200"></div>
           <div class="mt-8 h-7 w-11/12 rounded bg-slate-200"></div>

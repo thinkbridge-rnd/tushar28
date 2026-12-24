@@ -3,7 +3,9 @@
 //
 // The identity itself is an Entra app registration (github-quotehub-deploy) with NO client secret. It
 // trusts only workflow runs on this repo's main branch, through a federated credential:
-//   subject: repo:thinkbridge-rnd/tushar28:ref:refs/heads/main
+//   subject: repo:thinkbridge-rnd@161419152/tushar28@1487932253:ref:refs/heads/main
+// The numbers are GitHub's permanent ids for the org and the repo, so a different repo that later
+// takes the same name is not trusted.
 
 @description('Object id of the service principal GitHub Actions signs in as.')
 param deployerPrincipalId string

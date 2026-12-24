@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { Router, RouterLink } from '@angular/router';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { QuoteDetailStore } from '../../data/quote-detail-store';
+import { WakingNoticeComponent } from '../../../../shared/waking-notice/waking-notice.component';
 
 /**
  * /quotes/:id (lazy, behind authGuard). Shows one quote from GET /api/quotes/{id}.
@@ -11,7 +12,7 @@ import { QuoteDetailStore } from '../../data/quote-detail-store';
  */
 @Component({
   selector: 'app-quote-detail-page',
-  imports: [DatePipe, RouterLink, NavbarComponent],
+  imports: [DatePipe, RouterLink, NavbarComponent, WakingNoticeComponent],
   templateUrl: './quote-detail-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   // One store per visit: destroyed with the page, so a later visit never sees this quote or error.

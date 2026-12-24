@@ -17,6 +17,7 @@ import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { QuoteCardComponent } from '../../components/quote-card/quote-card.component';
 import { QuoteSearchComponent } from '../../components/quote-search/quote-search.component';
 import { PAGE_SIZE, QuoteStore } from '../../data/quote-store';
+import { WakingNoticeComponent } from '../../../../shared/waking-notice/waking-notice.component';
 
 type ViewState = 'loading' | 'error' | 'empty' | 'no-results' | 'list';
 
@@ -28,6 +29,7 @@ type ViewState = 'loading' | 'error' | 'empty' | 'no-results' | 'list';
     QuoteCardComponent,
     CreateQuoteFormComponent,
     CreateQuoteSignalFormComponent,
+    WakingNoticeComponent,
   ],
   templateUrl: './quotes-page.component.html',
   styleUrl: './quotes-page.component.css',
